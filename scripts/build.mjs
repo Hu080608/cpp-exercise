@@ -1,0 +1,353 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import bank from './bank.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SITE = 'https://hu080608.github.io/cpp-exercise/';
+const TYPE_LABEL = { fill: '填空', single: '单选', multi: '多选', code: '代码' };
+const KNOWLEDGE_BASIS_DEFAULT = '课程资料中的基础内容。';
+
+const kpMap = new Map(bank.knowledge.map((k) => [k.id, k]));
+const byKp = new Map(bank.knowledge.map((k) => [k.id, []]));
+for (const q of bank.questions) byKp.get(q.kp).push(q);
+const byType = { fill: 0, single: 0, multi: 0, code: 0 };
+for (const q of bank.questions) byType[q.type] += 1;
+const core = bank.knowledge.filter((k) => k.level === 'core');
+const basic = bank.knowledge.filter((k) => k.level !== 'core');
+const testPointCount = bank.questions.filter((q) => q.type === 'code').reduce((sum, q) => sum + q.tests.length, 0);
+const coverageOk = bank.knowledge.every((k) => byKp.get(k.id).length >= (k.level === 'core' ? 3 : 1));
+
+// ---------------------------------------------------------------------------
+// docs/data/bank.js — the only runtime copy of the question bank
+// ---------------------------------------------------------------------------
+const dataDir = path.join(ROOT, 'docs', 'data');
+fs.mkdirSync(dataDir, { recursive: true });
+const bankJs = '/* 自动生成：npm run build。请修改 data/ 下的源数据后重新构建。 */\n' +
+  'window.COURSE_DATA = ' + JSON.stringify(bank).replace(/</g, '\\u003c') + ';\n';
+fs.writeFileSync(path.join(dataDir, 'bank.js'), bankJs, 'utf8');
+
+// ---------------------------------------------------------------------------
+// docs/knowledge.md — full inventory for reading / review outside the website
+// ---------------------------------------------------------------------------
+const mdEscape = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
+const inventory = [];
+inventory.push('# 程序设计 · 知识点清单（全量）', '');
+inventory.push('> 本文件由 `npm run build` 从 `data/knowledge.js` 自动生成；网页的「知识点清单」页读取同一份源数据。', '');
+inventory.push(`共 **${bank.knowledge.length}** 个知识点：重点 **${core.length}** 个（每点至少 3 题），基础 **${basic.length}** 个（每点至少 1 题）；全站 **${bank.questions.length}** 道题。`, '');
+inventory.push('**收录边界**', '', bank.scopeNote, '');
+for (const chapter of bank.chapters) {
+  const kps = bank.knowledge.filter((k) => k.chapter === chapter.id);
+  inventory.push(`## 第 ${chapter.id} 章 · ${chapter.title}`, '', `来源文件：\`${chapter.file}\``, '');
+  for (const k of kps) {
+    const qs = byKp.get(k.id);
+    inventory.push(`### ${k.id} · ${k.title}`, '');
+    inventory.push(`- **重要程度**：${k.level === 'core' ? '重点 / 核心（每点至少 3 题）' : '基础（每点至少 1 题）'}`);
+    inventory.push(`- **来源文件**：${(k.sources || []).map((s) => '`' + s + '`').join('、')}`);
+    inventory.push(`- **考查依据**：${k.basis || KNOWLEDGE_BASIS_DEFAULT}`);
+    inventory.push(`- **内容摘要**：${k.summary}`);
+    inventory.push(`- **题量与题号（${qs.length} 题）**：${qs.map((q) => `${q.id}（${TYPE_LABEL[q.type]}）`).join('、')}`);
+    inventory.push('');
+  }
+}
+inventory.push('---', '', '若有题目或重要程度调整，请修改 `data/knowledge.js`、`data/questions-*.js`、`data/code.js`，再运行 `npm run build && npm run check`。', '');
+fs.writeFileSync(path.join(ROOT, 'docs', 'knowledge.md'), inventory.join('\n'), 'utf8');
+
+// ---------------------------------------------------------------------------
+// README.md
+// ---------------------------------------------------------------------------
+const statRows = [
+  `| 填空 | ${byType.fill} | 关键字、表达式、运行结果；支持等价写法，提交即判分并展开解析 |`,
+  `| 单选 | ${byType.single} | 四选一；点击选项即判分并收起为解析卡 |`,
+  `| 多选 | ${byType.multi} | 五个选项中至少两个正确；少选、多选、错选均不得分 |`,
+  `| 代码 | ${byType.code} | 题干 + I/O + 公开样例 + 编辑器 + 在线判题 + 参考解答 |`,
+  `| **合计** | **${bank.questions.length}** | ${core.length} 个重点 × ≥3 题，${basic.length} 个基础 × ≥1 题；${testPointCount} 组参考解测试点 |`
+];
+const chapterRows = bank.chapters.map((c) => {
+  const qs = bank.questions.filter((q) => q.chapter === c.id);
+  const kps = bank.knowledge.filter((k) => k.chapter === c.id);
+  const count = (type) => qs.filter((q) => q.type === type).length;
+  return `| 第 ${c.id} 章 | ${mdEscape(c.title)} | ${kps.length} | ${kps.filter((k) => k.level === 'core').length} | ${count('fill')} | ${count('single')} | ${count('multi')} | ${count('code')} | **${qs.length}** |`;
+}).join('\n');
+const coverageRows = bank.knowledge.map((k, i) => {
+  const qs = byKp.get(k.id);
+  const qcell = qs.map((q) => `[${q.id}](${SITE}#bank?s=${q.id})`).join(' ');
+  return `| ${String(i + 1).padStart(2, '0')} | ${k.id} · ${mdEscape(k.title)} | ${k.level === 'core' ? '**重点**' : '基础'} | ${(k.sources || []).map((s) => '`' + s + '`').join('<br>')} | ${qs.length} | ${qcell} |`;
+}).join('\n');
+
+const SKIP_NAMES = new Set(['node_modules', '.git', '.npm-cache', '.DS_Store', '__pycache__', 'extracted']);
+function tree(dir, prefix = '') {
+  const entries = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => !SKIP_NAMES.has(e.name) && !e.name.endsWith('.log'));
+  entries.sort((a, b) => (Number(b.isDirectory()) - Number(a.isDirectory())) || a.name.localeCompare(b.name, 'en'));
+  const lines = [];
+  entries.forEach((entry, i) => {
+    const last = i === entries.length - 1;
+    lines.push(prefix + (last ? '└── ' : '├── ') + entry.name + (entry.isDirectory() ? '/' : ''));
+    if (entry.isDirectory()) lines.push(...tree(path.join(dir, entry.name), prefix + (last ? '    ' : '│   ')));
+  });
+  return lines;
+}
+const projectTree = ['cpp-exam-workbench/', ...tree(ROOT)].join('\n');
+
+const sandboxRows = [
+  '| 项目 | 说明 |',
+  '| --- | --- |',
+  '| 运行方式 | JSCPP 2.0.9 在独立的 Web Worker 中解释执行（`docs/vendor/jscpp.bundle.js`，本地相对路径加载） |',
+  '| 判题形态 | 运行样例（只跑公开样例）/ 提交判题（运行全部测试点），状态码包含 AC、WA、TLE、RE、CE |',
+  '| 时限 | 每个测试点 `maxTimeout = 1200 ms`；主线程另有约 2900 ms 的看门狗，Worker 无响应时终止并回报 TLE |',
+  '| 输出上限 | 每个测试点 64 KB；超过上限继续计数、停止缓存，并按 WA 提示 |',
+  '| 内存显示 | 若当前浏览器的 Worker 暴露 `performance.memory`，显示每个测试点的 JS 堆增量；不提供的浏览器（本次实测的 Chromium Worker 即如此）诚实显示「—（此浏览器未提供）」。它是可选观测值，不是硬性内存限制 |',
+  '| 错误信息 | 超时、解析失败（统一显示为 CE）与运行期错误（RE）都会保留原始报错的关键信息；样例失败可展开输入、期望输出、实际输出 |',
+  '| 比较规则 | 忽略每一行的行末空格/制表符、末尾空行以及多余空行（连续空行折叠）；区分大小写，其余内容逐字符比较 |',
+  '| 隐私 | 无后端与外部运行时请求，代码只在本地浏览器执行；答题进度、错题与代码草稿保存在 `localStorage` |',
+  '| 不保证的语法 | JSCPP 不是完整 g++：结构体、`new/delete`、STL 容器、模板、异常等支持不完整；本项目 13 道代码题已按可执行子集编写并实测 |',
+  '| 课程范围外 | 大型工程、多文件编译、链接、头文件与预处理器、虚函数/多态等未纳入可判题代码题；以本地 `g++ -std=c++17 -O2` 为最终标准 |'
+].join('\n');
+
+const readme = `# 码上过 · 程序设计期末考试复习工作台
+
+> 把「我看懂了」变成「我做对了」。从课程资料出发的静态刷题站：**${bank.knowledge.length} 个知识点、${bank.questions.length} 道题、浏览器内可运行的 C++ 判题沙箱**。
+
+**线上访问：<${SITE}>**（GitHub Pages，\`main\` 分支 \`/docs\` 目录）
+
+> 线上地址由 GitHub Pages 从 \`main\` 分支的 \`/docs\` 目录发布；部署与排障方法见下文「部署」。
+
+![首页预览](docs/assets/preview.png)
+
+## 这是什么
+
+- **有出处的题库**：先通读并抽取课程资料，再建立 46 个知识点的清单（重点 29 / 基础 17），所有题目都标注所考知识点、来源依据、答案与解析。
+- **三类必答题型 + 多选**：填空（即时判分）、单选、多选、代码题（在线运行判题）；所有代码题提供参考解答。
+- **真的能运行 C++**：浏览器 Worker 里解释执行 C++，不是用正则或关键词假装判题。运行样例 → 提交全部测试点 → AC / WA / TLE / RE / CE，并给出逐点耗时、错误提示及浏览器支持时的内存观测值。
+- **复习工作台**：知识点地图、按题型/章节/知识点/作答状态筛选、题干与解析搜索、答题进度与正确率、错题本、一键重做、浅色/深色主题、移动端侧栏抽屉。
+- **纯静态可托管**：无后端、无前端框架运行时、无外部 CDN 依赖、无追踪。全部资源引用为相对路径，适合 GitHub Pages 的 \`/cpp-exercise/\` 子路径。
+- **本地持久化**：答题记录、错题、草稿保存在当前浏览器的 \`localStorage\`（键 \`cpp-exam-progress-v1\`）；无需登录，也不会上传。
+
+## 题库统计
+
+> 以下数字由 \`npm run build\` 从题库源数据自动计算；可用 \`npm run check\` 复核。
+
+| 题型 | 题量 | 作答方式 |
+| --- | ---: | --- |
+${statRows.join('\n')}
+
+### 按章节
+
+| 章节 | 主要内容 | 知识点 | 其中重点 | 填空 | 单选 | 多选 | 代码 | 合计 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+${chapterRows}
+| **合计** | 7 章 | **${bank.knowledge.length}** | **${core.length}** | **${byType.fill}** | **${byType.single}** | **${byType.multi}** | **${byType.code}** | **${bank.questions.length}** |
+
+- 覆盖率：**${bank.knowledge.length} / ${bank.knowledge.length}（100%）**；${coverageOk ? '重点知识点均 ≥ 3 题，基础知识点均 ≥ 1 题。' : '⚠ 覆盖校验未通过，请运行 npm run check。'}
+- 重要程度判断依据：课件中的学习目标/重点、复习课与指南的强调程度、例题与练习的重复度（见 \`research/outline.txt\` 与 \`research/emphasis.py\`）。
+- 题量最少的知识点：${Math.min(...bank.knowledge.map((k) => byKp.get(k.id).length))} 题；重点知识点最少 ${Math.min(...core.map((k) => byKp.get(k.id).length))} 题。
+- 代码题参考解：**${testPointCount} 组测试点全部通过**，其中包含每组题的公开样例与隐藏测试点；\`npm run test:bank\` 可用 JSCPP 重新验证。
+
+## 知识点覆盖对照表
+
+> 重要程度：**重点** = 必考/高频，每点至少 3 题；基础 = 需掌握，每点至少 1 题。点题号可打开线上题库并自动筛选到该题（部署后生效）。完整内容摘要与考查依据见 [知识点清单](docs/knowledge.md)，或网页「知识点清单」。
+
+| # | 知识点 | 重要程度 | 来源文件 | 覆盖题量 | 覆盖题号 |
+| ---: | --- | --- | --- | ---: | --- |
+${coverageRows}
+
+## 功能清单
+
+| 模块 | 已实现 |
+| --- | --- |
+| 复习总览 | 答题卡圆形进度、已答对/正确率/待订正指标、七章答题进度、题型入口、三轮复习方法 |
+| 题库演练 | 题型 tab、章节 pill、章节/知识点/状态下拉、实时搜索、筛选清除、每页 6 题分页、空状态 |
+| 填空 | 提交后即时判分；答案规范化（首尾空白、全角空格、连续空格）；参考答案 + 解析；错误后收进错题本 |
+| 单选 / 多选 | 单选点击即判；多选至少选一项后提交，按字母集合判分；正确、错误选项高亮与答案解析 |
+| 代码题 | 题干、输入输出格式、公开样例、参考代码与解析折叠区、行号编辑器、Tab 缩进、Ctrl+Enter 运行、还原初始模板 |
+| 判题 | 本地 Worker、每点 1200 ms 限时、64 KB 输出上限、AC/WA/TLE/RE/CE、逐点状态/耗时、浏览器支持时的内存观测值、样例输入输出比对、错误原文 |
+| 错题本 | 自动收录最近一次答错的题，倒序排列，支持重做；答对自动移出；空状态 |
+| 进度 | 已作答/答对/正确率/错题数实时统计，章节与知识点维度进度，顶部与侧栏同步 |
+| 知识点清单 | 46 个知识点按章展示来源、依据、摘要、重要程度、覆盖题量、我的答对进度与直达题号 |
+| 体验 | 浅色/深色主题（首屏不闪烁）、响应式布局、移动端抽屉、键盘焦点样式、跳转链接、\`prefers-reduced-motion\`、打印样式 |
+| 数据 | 版本化 \`localStorage\`，异常数据自净；重置学习记录前有二次确认弹窗；搜索词/筛选写入 URL hash，可分享可返回 |
+| 无障碍 | 语义按钮、表单 label、\`aria-current\`/\`aria-pressed\`/\`aria-live\`、跳过导航链接、可见焦点、颜色不作为唯一信息载体 |
+
+## 浏览器内 C++ 沙箱：能力与限制
+
+**选型**：静态站点没有后端判题机。本项目选择 **JSCPP 2.0.9**（JavaScript 实现的 C++ 解释器），通过 esbuild 打成单个本地浏览器包，在 Web Worker 中运行。相比「把 C++ 编译成 WebAssembly」，它体积与构建复杂度更小，且真正执行语句；代价是语言子集有限、速度慢于原生编译。页面内每道代码题下方也明确说明了边界。
+
+${sandboxRows}
+
+### 判题流程
+
+1. 点击「运行样例」：只运行题目的公开样例（与正式测试点一一对应），用于快速查错。
+2. 点击「提交判题」：顺序运行全部测试点（含隐藏测试点），碰到错误也会继续跑完以给出逐点详情。
+3. Worker 对每个测试点捕获标准输出、耗时、可选的 JS 堆观测值与错误；主线程将输出按行尾空白不敏感的方式与期望输出比较。
+4. 提交得到 AC 才会将题目标为「已答对」；其他状态记为「待订正」并进入错题本。样例运行不改变学习记录。
+5. 主线程为每个测试点设置看门狗：如果解释器陷入无法被 \`maxTimeout\` 中断的情况，主线程会终止 Worker 并把该点记为 TLE。
+
+### 为什么不用真正的 g++ 编译到 WebAssembly
+
+完整 C++ 工具链的 wasm 包体通常较大，需要额外的 sysroot、crt 与虚拟文件系统，对 GitHub Pages 托管与移动端加载都不友好；而且并非所有 glibc/线程特性都能在无后端环境直接运行。JSCPP 足以解释本项目课程范围内的数组、循环、函数、类与简单继承，并能在每个测试点真实执行、计时、收集输出。若用于真实 OJ，应改用后端隔离的编译运行沙箱；本项目不声称 JSCPP 等价于 g++。
+
+### 已知限制与设计取舍
+
+- **解释器语义差异**：JSCPP 对结构体、\`new/delete\`、STL、模板、异常、部分指针自减/复杂特性支持不完整。出题时刻意选用其可执行的子集，并用参考解实测（详见 \`research/jscpp-smoke.cjs\` 与 \`scripts/test-bank.mjs\`）。
+- **超时是软实时**：\`maxTimeout\` 依赖解释器在语句间检查时间，极端死循环由主线程看门狗兜底；慢设备上同一份正确代码可能比快设备更接近 1200 ms。课程题目的参考解在开发机上远低于时限。
+- **内存是可选观测值，不是限制**：JSCPP 不追踪 C++ 变量级内存；页面只在运行 Worker 暴露 \`performance.memory\` 时显示 JS 堆增量，可能因 GC、浏览器实现而不准。实测的 Chromium 1248 Worker 不提供该 API，因此逐点界面显示 \`—（此浏览器未提供）\`，主线程的 \`performance.memory\` 也不会拿来冒充 Worker 内存。没有强制的内存上限。
+- **CE 是解析失败**：解释器没有链接阶段；语法/解析错误统一显示为「编译错误 CE」，保留原始报错信息；运行期异常显示为 RE。
+- **仅比对输出**：判题不检查算法、复杂度或是否使用禁用写法；隐藏测试点只在「提交判题」时运行，界面不公开其输入与期望输出。
+- **输出上限**：超过 64 KB 时停止缓存输出并显示提示，按 WA 处理，避免恶意/死循环输出拖垮页面。
+- **无后端**：不能阻止用户读取本地题库文件；这是复习工具，不是防作弊竞赛平台。
+
+## 项目结构
+
+所有源码、题库数据、构建脚本、文档、研究/过程文件都集中在 \`cpp-exam-workbench/\` 一个文件夹内；\`.gitignore\` 排除依赖目录、npm 缓存和日志。\`docs/\` 是 GitHub Pages 的发布根目录。
+
+\`\`\`text
+${projectTree}
+\`\`\`
+
+### 目录职责
+
+| 路径 | 作用 |
+| --- | --- |
+| \`data/knowledge.js\` | 7 章信息、46 个知识点（名称、重要程度、来源文件、依据、摘要）与收录边界 |
+| \`data/questions-a.js\` … \`questions-e.js\` | 填空、单选、多选源题（含答案、可接受写法、解析）；五个分片合计 119 道 |
+| \`data/code.js\` | 13 道代码题的题面、I/O、样例、隐藏测试点、初始模板、参考解答、解析 |
+| \`data/helpers.js\` | 出题辅助校验（统一数据结构） |
+| \`scripts/bank.mjs\` | 合并题意并分配稳定题号 \`q001\`…；是构建、校验与测试的唯一入口 |
+| \`scripts/build.mjs\` | 生成 \`docs/data/bank.js\`、\`docs/knowledge.md\` 与本 README 的覆盖表、统计、发布树；保留已填写的验收记录 |
+| \`scripts/validate.mjs\` | 结构校验：题型字段、选项、答案、参考解、测试组、覆盖下限 |
+| \`scripts/test-bank.mjs\` | 用 JSCPP 逐题运行全部参考解与测试点（含隐藏测试点），验证题库自身可解 |
+| \`scripts/serve.mjs\` | 零依赖本地静态服务器（正确的 MIME 与端口参数），用于本地预览 |
+| \`scripts/smoke_browser.py\` | 可选真实浏览器冒烟（Python + Playwright + Chromium）：填空、单选、多选、错题本、搜索、知识点、主题与网络/控制台检查；\`visual\` 模式重拍桌面预览图，\`mobile\` 模式检查 390×844 抽屉与横向溢出 |
+| \`scripts/smoke_code.py\` | 可选真实浏览器判题验收：逐题提交 13 道参考解并断言 57 个测试点 AC；\`outcomes\` 模式验证 WA/CE/RE/TLE 与错误提示 |
+| \`docs/index.html\` | 静态入口：侧栏、顶栏、主区、模态框、toast；主题首屏脚本；相对路径加载资源 |
+| \`docs/styles.css\` | 全部设计变量、布局、组件与主题样式；无 Tailwind/字体 CDN |
+| \`docs/app.js\` | 视图路由、渲染、判分、错题本、知识点清单、localStorage、Worker 通信与看门狗 |
+| \`docs/sandbox-worker.js\` | 浏览器内判题 Worker（JSCPP 调用、输出比对、时限、错误分类、可选内存采样） |
+| \`docs/vendor/jscpp.bundle.js\` | 本地打包的 JSCPP 运行时（MIT），不依赖外网 |
+| \`docs/data/bank.js\` | 构建生成的运行题库：\`window.COURSE_DATA\` |
+| \`docs/knowledge.md\` | 给阅读/打印的全量知识点清单（构建生成） |
+| \`docs/assets/\` | 站点 favicon 与 README 预览截图 |
+| \`src/vendor/\` | 用 esbuild 重新打包 JSCPP 的 Worker 入口、三个 CommonJS 依赖 shim 与构建脚本 |
+| \`research/\` | 课程资料抽取文本、逐章提纲、原始材料说明、重点依据脚本、JSCPP 特性验证脚本等过程产物（见下）；本地缓存和解压副本不提交 |
+
+### 题库数据结构速览
+
+\`\`\`js
+// 填空题
+{ type: 'fill', kp: 'ch3-pointers', stem: '…', answer: '12', accept: ['…'], explanation: '…' }
+// 单选题
+{ type: 'single', kp: 'ch5-dynamic', stem: '…', options: ['…', '…', '…', '…'], answer: 'B', explanation: '…' }
+// 多选题
+{ type: 'multi', kp: 'ch6-oop', stem: '…', options: ['…', '…', '…', '…', '…'], answer: 'ACD', explanation: '…' }
+// 代码题
+{ type: 'code', kp: 'ch4-recursion', title: '…', stem: '…', input: '…', output: '…',
+  samples: [{ input: '…', output: '…' }], tests: [{ input: '…', output: '…' }],
+  starter: '#include …', reference: '#include …', explanation: '…' }
+\`\`\`
+
+\`chapters\` 与 \`knowledge\` 决定章节/知识点；\`scripts/bank.mjs\` 合并题目后按顺序分配 \`id\`（\`q001\`…\`q132\`），并根据知识点自动填入 \`chapter\`。修改题库后运行 \`npm run build\` 会同步发布数据、覆盖对照表和统计，避免文档与实现数字漂移。
+
+## 本地运行与复现
+
+环境：Node.js 20+（开发环境 Node 24）、npm；运行站点不需要 Python、后端或网络服务（首次 \`npm ci\` 需下载 npm 依赖）。
+
+\`\`\`bash
+cd cpp-exam-workbench
+npm ci                 # 安装 JSCPP / esbuild 等构建依赖
+npm run build          # 生成 docs/data/bank.js、docs/knowledge.md、README 统计
+npm run check          # 题库结构与覆盖校验
+npm run test:bank      # 用 JSCPP 跑 13 道代码题参考解的全部测试点
+npm run serve          # http://localhost:8080/ ，零依赖本地静态服务
+\`\`\`
+
+- 本地预览请用 \`npm run serve\` 或任意静态服务器，不要直接双击 \`docs/index.html\`（\`file://\` 下 Web Worker 与部分浏览器安全策略会阻止判题）。
+- 修改端口：\`npm run serve -- --port 8090\`。
+- 重新打包 JSCPP（通常不需要，已提交 \`docs/vendor/jscpp.bundle.js\`）：先 \`npm ci\`，再运行 \`npm run build:vendor\`，输出直接写入 \`docs/vendor/\`；入口与原因见 \`src/vendor/worker-entry.js\` 和 \`src/vendor/build.mjs\`。
+- \`npm run test:bank\` 验证的是 **参考解答** 而非选手界面；界面的判题由 \`docs/sandbox-worker.js\` 完成，两者共用同一份测试数据。
+- 可选的真实浏览器验收需要 Python 3.10+、\`pip install playwright\` 与 Chromium。另开终端运行 \`npm run serve\`，再运行 \`npm run test:smoke\`；\`npm run test:code\` 会自行启动临时静态服务，运行 13 题全部 AC，\`python scripts/smoke_code.py outcomes\` 验证 WA/CE/RE/TLE。脚本优先读取 \`PLAYWRIGHT_CHROMIUM_EXECUTABLE\`，否则在 Playwright 缓存中寻找已安装的 Chromium。
+
+## 从课程资料到题库：过程与收录边界
+
+1. \`research/extract_text.py\` 抽取 \`D:\\\\ds_workplace\\\\程序设计\` 中 PPTX、DOCX、PDF 的正文与讲稿（原目录只读，不改动）；\`research/extract_archive.py\` 解压并检查示例源码 \`NeonCourse.zip\`。
+2. \`research/outline.py\` 按章输出 \`research/outline.txt\`（每章页码/幻灯片序与标题）；随后逐章通读并整理为 \`data/knowledge.js\` 的 46 个知识点；\`research/emphasis.py\` 统计复习课、指南与课件中的强调信号，作为重要程度依据。
+3. 题库按知识点覆盖矩阵出题：先保证重点 ≥3、基础 ≥1，再增加代码题与多选；\`scripts/validate.mjs\` 是硬门禁。
+4. 对每道代码题，先确认 JSCPP 能执行（\`research/jscpp-smoke.cjs\` 做特性验证），再编写参考解并把全部测试点跑通。与解释器不兼容的题目设计已改写：不考结构体成员、动态数组/链表、STL 或引用传参；排序改用并列数组/二维数组，交换与反转使用函数返回值/指针解引用，删除使用覆盖移动而不是 vector::erase，最大公约数使用迭代循环。
+
+**收录边界（原文摘自站点「覆盖口径」）**：${bank.scopeNote}
+
+- 这里的「基础」是本复习站给出的相对重要程度（课程资料覆盖但课件/复习课强调较少），**不是指考试不考**；同样要求至少 1 题并给出依据。
+- 原始资料中部分演示性、扩展性内容（如虚函数、多态、虚继承、模板、异常、STL 使用）并没有形成课程明确要求，或仅作为名称出现，无法可靠命题；它们被明确列为边界，而不是悄悄省略。若你能提供这部分的老师讲义或明确考试范围，可把它们加入 \`data/knowledge.js\` 后重新出题并构建。
+- 题目均为基于课程概念的原创/改写复习题，不是历年真题原文；题型与难度参考 7 套章节练习、复习课和 Guide。资料目录、抽取文本与提纲保留在 \`research/\`，每道题的 \`kp\` 可追溯到知识点来源。
+
+## 部署
+
+站点是纯静态页面：GitHub Pages 可直接从仓库的 \`main\` 分支 \`/docs\` 目录发布，不需要 Actions，也不需要后端。
+
+### 一次性设置（网页）
+
+1. 打开 <https://github.com/Hu080608/cpp-exercise> → **Settings** → **Pages**。
+2. **Build and deployment** → **Source** 选 **Deploy from a branch**。
+3. **Branch** 选 **main**，文件夹选 **/docs**，点 **Save**。
+4. 等 1–3 分钟，访问 <${SITE}>；首次部署后可在 Actions 页查看 \`pages build and deployment\` 运行结果。
+
+### 本地首次推送命令（如果仓库尚未初始化/尚无 remote）
+
+\`\`\`bash
+cd cpp-exam-workbench
+git init -b main
+git add .
+git commit -m "feat: add programming final exam review workbench"
+git remote add origin https://github.com/Hu080608/cpp-exercise.git
+git push -u origin main
+\`\`\`
+
+如果远程已有提交，用 \`git pull --rebase origin main\` 对齐后再推送，不要强推覆盖他人内容。若本机没有 GitHub 凭据，先 \`gh auth login\`，或使用带 \`repo\` 权限的 Personal Access Token 通过 HTTPS 登录；不要将 token 写进仓库。
+
+### 缓存与排障
+
+- 所有运行时请求都是相对路径（\`styles.css\`、\`data/bank.js\`、\`sandbox-worker.js\`、\`vendor/jscpp.bundle.js\`），因此仓库子路径 \`/cpp-exercise/\` 下正常；本地根路径 \`/\` 也正常。
+- 页面使用 hash 路由（\`#dashboard\`、\`#bank?...\`、\`#mistakes\`、\`#knowledge\`），不依赖服务器重写规则，刷新任意视图都不会 404。
+- 更新题库后重新运行 \`npm run build\`，提交 \`docs/\` 与 README。若浏览器仍加载旧版，请强制刷新或检查 Pages 最近部署是否完成（Pages 对静态资源有缓存）。
+- 若样式加载但无题目：检查 \`docs/data/bank.js\` 是否存在并由 \`index.html\` 在 \`app.js\` 之前加载；若代码题无法判题：查看 Network 中 \`sandbox-worker.js\` 与 \`vendor/jscpp.bundle.js\` 是否 200（相对路径错误会 404）；先确认通过 HTTP 而不是 \`file://\` 访问。
+
+## 验收对照
+
+| 要求 | 实现与验证 |
+| --- | --- |
+| 线上可访问、无 404/致命控制台错误 | GitHub Pages 线上地址由真实浏览器在仓库子路径验收；结果与资源清单见下方「验收记录」 |
+| 每个知识点至少 1 题 | 覆盖表 46 行全部有题号；\`npm run check\` 断言重点 ≥3、基础 ≥1 |
+| 重点至少 3 题 | 校验通过；重点共 ${core.length} 个 |
+| 填空/选择/代码可作答判分并显示解析；代码真实判题 | 真实浏览器冒烟覆盖填空正确/错误、单选、多选、错题本；13 道代码参考解在浏览器 Worker 中逐题提交全部 AC；见下方记录 |
+| 代码沙箱：编辑、运行/提交、样例、AC/WA/TLE/RE/CE、耗时、错误 | JSCPP + Worker 独立判题；AC 逐点时间、输出比对、错误原文、重试、内存限制说明与实测边界见下方记录；内存为浏览器可选观测值 |
+| 全部文件在同一文件夹且结构清晰 | 本 README「项目结构」；\`git ls-files\` 可复核 |
+| README 含结构、覆盖表、统计、运行与线上链接 | 本文件由 \`scripts/build.mjs\` 生成 |
+
+### 验收记录
+
+${'PLACEHOLDER_ACCEPTANCE'}
+
+## 许可与致谢
+
+- 题库与站点代码：为本项目原创整理，供课程复习使用。
+- [JSCPP](https://github.com/frank-weigel/JSCPP)（MIT License）：C++ 解释器运行时，本地打包，未修改其语义。
+- 课程资料版权归原授课教师/课程团队所有；本项目只引用少量必要事实与概念用于学习，不转载整份课件。
+
+---
+
+*Generated by \`scripts/build.mjs\` · 码上过 / FINAL REVIEW LAB · 无后端 · 本地优先*
+`;
+
+let readmeOut = readme;
+const existingReadme = path.join(ROOT, 'README.md');
+let acceptance = '> 待填写：部署与验收完成后，由发布者补充最终记录。';
+if (fs.existsSync(existingReadme)) {
+  const previous = fs.readFileSync(existingReadme, 'utf8');
+  const match = previous.match(/### 验收记录\s*\n([\s\S]*?)\n## 许可与致谢/);
+  if (match && match[1].trim() && !match[1].includes('待填写')) acceptance = match[1].trim();
+}
+readmeOut = readmeOut.replace('PLACEHOLDER_ACCEPTANCE', acceptance);
+fs.writeFileSync(existingReadme, readmeOut, 'utf8');
+
+console.log(`✓ 已生成 docs/data/bank.js（${(bankJs.length / 1024).toFixed(1)} KB）`);
+console.log(`✓ 已生成 docs/knowledge.md（${bank.knowledge.length} 个知识点）`);
+console.log(`✓ 已生成 README.md（${bank.questions.length} 道题，${byType.fill} 填空 / ${byType.single} 单选 / ${byType.multi} 多选 / ${byType.code} 代码）`);

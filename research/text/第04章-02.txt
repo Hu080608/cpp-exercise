@@ -1,0 +1,729 @@
+FILE: 第04章-02.pptx | slides: 29
+
+===== SLIDE 1 =====
+第4章过程（功能）抽象--子程序
+
+===== SLIDE 2 =====
+目录
+4.1过程抽象概述
+4.2C++函数
+4.3变量的局部性
+4.4程序的多模块结构
+4.5递归函数
+4.6C++函数的进一步讨论
+学习目标
+熟悉过程抽象与子程序
+掌握C++函数
+掌握局部变量与全局变量
+熟悉C++程序的多模块结构
+熟悉标准库函数
+了解匿名函数
+第 4 章  /  目录与学习目标
+02 / 32
+学习目标与章节目录
+第 4 章  /  目录与学习目标
+
+===== SLIDE 3 =====
+递归函数是指一个函数在其函数体中直接或间接地调用了自己。
+分而治之（Divide and Conquer）设计方法是把一个问题分解成若干个子问题，而每个子问题的性质与原问题相同，只是在规模上比原问题要小。每个子问题的求解过程可以采用与原问题相同的方式来进行。递归函数的代码结构与分而治之的设计方法相符，实现机制显得自然、简洁。
+直接递归
+void f()
+{ .......
+   ... f() ...
+   .......
+}
+间接递归
+extern void g(); 
+//声明
+void f()
+{ .......
+   ... g() ...
+   .......
+}
+void g()
+{ ......
+   ... f() ...
+   ......
+}
+递归函数的执行过程可以把一个递归函数看成多个同名函数（多个实例Instance），然后按函数的嵌套调用来理解。
+注意：对递归函数的每一次递归调用都将产生一组新的局部变量（包括形参），虽然它们名字相同，但它们是不同变量（属于不同的实例），拥有不同内存空间。
+第 4 章  /  4.5 递归函数
+03 / 32
+4.5递归函数
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 4 =====
+x         2
+n         1
+x         3
+n         2
+void f(int n)
+{ int x=n+1;
+   ... x,n ... //3,2
+   if (n>0) f(n-1);
+   ... x,n ...
+}
+......
+f(2);
+void f(int n)
+{ int x=n+1;
+   ... x,n ...
+   if (n>0) f(n-1);
+   ... x,n ...
+}
+......
+f(2);
+栈空间
+void f(int n)
+{ int x=n+1;
+   ... x,n ... //3,2
+   if (n>0) f(n-1);
+   ... x,n ...
+}
+......
+f(2);
+x         3
+n         2
+栈空间
+void f(int n)
+{ int x=n+1;
+   ... x,n ...//2,1
+   if (n>0)f(n-1);
+   ... x,n ...
+}
+不同的实例：
+栈空间
+第 4 章  /  4.5 递归函数
+04 / 32
+示例：递归函数的执行过程
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 5 =====
+x        1
+n        0
+栈空间
+第 4 章  /  4.5 递归函数
+05 / 32
+递归调用中的多个实例
+第 4 章  /  4.5 递归函数
+x        2
+n        1
+x        3
+n        2
+n=0，跳过
+
+===== SLIDE 6 =====
+x        1
+n        0
+栈空间
+第 4 章  /  4.5 递归函数
+05 / 32
+递归的结束条件
+第 4 章  /  4.5 递归函数
+x        2
+n        1
+x        3
+n        2
+n=0，跳过
+
+===== SLIDE 7 =====
+x         2
+n         1
+x         3
+n         2
+void f(int n)
+{ int x=n+1;
+   ... x,n ... //3,2
+   if (n>0) f(n-1);
+   ... x,n ...
+}
+......
+f(2);
+void f(int n)
+{ int x=n+1;
+   ... x,n ... 
+if (n>0) f(n-1);
+   ... x,n ...
+} 
+......
+f(2);
+......
+栈空间
+void f(int n)
+{ int x=n+1;
+   ... x,n ... //3,2
+   if (n>0) f(n-1);
+   ... x,n ...
+}
+......
+f(2);
+x         3
+n         2
+栈空间
+void f(int n)
+{ int x=n+1;
+   ... x,n ...//2,1
+   if (n>0)f(n-1);
+   ... x,n ...
+}
+不同的实例：
+栈空间
+第 4 章  /  4.5 递归函数
+07 / 32
+递归返回与栈空间释放
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 8 =====
+问题分解：
+  fib1 = 1，fib2 = 1 fib3 = fib2+fib1 ，......，fibn = fibn-1+fibn-2
+4-9版本2：用递归函数实现：
+int fib(int n)
+{ if (n == 1 || n == 2)
+	 return 1;
+   else
+	 return fib(n-1)+fib(n-2); 
+}
+第 4 章  /  4.5 递归函数
+08 / 32
+示例：用递归函数实现求第n个费波那契数
+第 4 章  /  4.5 递归函数
+1，1，2，3，5，。。。，fibn-2，fibn-1 ，fibn
+版本1：用循环实现（迭代法）：
+int fib(int n)
+{ int fib_1=1,fib_2=1; 
+   for (int i=3; i<=n; i++)
+   { int temp=fib_1+fib_2;
+      fib_1 = fib_2; 
+      fib_2 = temp; 
+   }
+   return fib_2;
+}
+
+===== SLIDE 9 =====
+int fib(int n) //n=4
+{ if (n==1 || n==2)
+	  return 1;
+   else
+	  return fib(3)+fib(2);
+}
+int fib(int n) //n=3
+{ if (n==1 || n==2)
+	  return 1;
+   else
+	  return fib(2)+fib(1);
+}
+fib(4);
+int fib(int n) //n=2
+{ if (n==1 || n==2)
+	  return 1;
+   else
+	  return fib(n-1)+fib(n-2);
+}
+递归过程分析
+fib(3)+fib(2)表达式中fib(3)的计算过程
+fib(2)+fib(1)表达式中fib(2)的计算过程
+第 4 章  /  4.5 递归函数
+09 / 32
+fib(4) 的递归展开
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 10 =====
+int fib(int n) //n=4
+{ if (n==1 || n==2)
+	  return 1;
+   else
+	  return fib(3)+fib(2);
+}
+int fib(int n) //n=3
+{ if (n==1 || n==2)
+	  return 1;
+   else          1
+	  return fib(2)+fib(1);
+}
+fib(4);
+fib(2)+fib(1)表达式中完成fib(2)的计算过程，得到fib(2)结果为1
+第 4 章  /  4.5 递归函数
+10 / 32
+fib(2) 返回 1
+第 4 章  /  4.5 递归函数
+int fib(int n) //n=2
+{ if (n==1 || n==2)
+	  return 1;
+   else
+	  return fib(n-1)+fib(n-2);
+}
+
+===== SLIDE 11 =====
+int fib(int n) //n=4
+{ if (n==1 || n==2)
+	  return 1;
+   else
+	  return fib(3)+fib(2);
+}
+int fib(int n) //n=3
+{ if (n==1 || n==2)
+	  return 1;
+   else          1     1
+	  return fib(2)+fib(1);
+}
+fib(4);
+int fib(int n) //n=1
+{ if (n==1 || n==2)
+	  return 1;
+   else
+	  return fib(n-1)+fib(n-2);
+}
+开始计算fib(2)+fib(1)表达式中fib(1)
+fib(2)+fib(1)表达式中fib(1)的计算过程
+第 4 章  /  4.5 递归函数
+11 / 32
+fib(1) 的递归调用
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 12 =====
+int fib(int n) //n=4
+{ if (n==1 || n==2)
+	  return 1;
+   else      2
+	  return fib(3)+fib(2);
+}
+int fib(int n) //n=3
+{ if (n==1 || n==2)
+	  return 1;
+   else          1        1
+	  return fib(2)+fib(1);
+}
+fib(4);
+现在可以直接计算fib(2)+fib(1)表达式的结果
+即fib(3)的值
+第 4 章  /  4.5 递归函数
+12 / 32
+fib(3) 的计算结果
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 13 =====
+int fib(int n) //n=4
+{ if (n==1 || n==2)
+	  return 1;
+   else          2 
+	  return fib(3)+fib(2);
+}
+fib(4);
+int fib(int n) //n=2
+{ if (n==1 || n==2)
+	  return 1;
+   else
+	  return fib(n-1)+fib(n-2);
+}
+fib(3)+fib(2)表达式中fib(2)的计算过程 ；
+第 4 章  /  4.5 递归函数
+14 / 32
+再次计算 fib(2)
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 14 =====
+int fib(int n) //n=4
+{ if (n==1 || n==2)
+	  return 1;
+   else        2        1
+	  return fib(3)+fib(2);
+}
+fib(4);
+fib(2)的计算过程，与上个fib(2)一样，得到1；现在可以计算fib(3)+fib(2)的值，即最终结果了。
+可以看到，fib(3)+fib(2)表达式的计算过程中，fib(2)重复计算了多次。一次是在fib(3)的计算过程中，一次是计算fib(2)时。因此，递归的效率不如循环高。
+第 4 章  /  4.5 递归函数
+15 / 32
+fib(4) 的结果与重复计算
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 15 =====
+在定义递归函数时，一定要对两种情况给出描述： 
+递归条件。指出何时需要递归调用，它描述了问题求解的一般情况，处理动作则包括：分解和综合过程。
+结束条件。指出何时不需递归调用，它描述了问题求解的特殊情况（基底）。并且要注意保证递归调用的实参向结束条件收敛，数学公式可以保证，事件型要注意。
+		
+int fib(int n) {if (n == 1 || n == 2) //结束条件
+	   return 1;
+	else //递归条件：n>2
+	   return fib(n-2)+fib(n-1); //分解fib()与综合+
+}
+示例：求n!的递归函数：
+int factorial(int n)
+{ if (n == 1)
+     return 1;
+   else
+     return n*factorial(n-1);
+}
+求n!的迭代法：
+int factorial(int n)
+{ int f=1;
+   for (int i=2; i<=n; i++) 
+      f *= i; 
+   return f;
+}
+第 4 章  /  4.5 递归函数
+16 / 32
+递归条件与结束条件
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 16 =====
+汉诺塔问题：有A，B，C三个柱子，柱子A上有n个大小不同的带孔圆盘，大盘在下，小盘在上。现要把柱子A上的所有圆盘移到柱子B上，移动时可借助柱子C。要求每次只能移动一个圆盘，且大盘不能放在小盘上。
+ 编写一个C++程序给出移动步骤。如：n=3时，移动步骤为：1:A→B, 2:A→C, 1:B→C, 3:A→B, 1:C→A, 2:C→B, 1:A→B。
+A                           B                           C
+问题分析
+把n个圆盘从A移到B（可以利用C）：
+当n=1时，只要把1个圆盘从A移至B就可以了（1：A→B）
+当n大于1时，可以把该问题分解成下面的三个子问题：
+把A上面的n-1个圆盘从A移到C，可以借助B。
+把A的第n个圆盘从A移到B。（n：A→B）
+把C的n-1个圆盘从C移到B，可以借助A。
+子问题2是移动一个盘子的简单问题；子问题1和3与原问题相同，只是圆盘的个数少了一个以及移动的位置不同，可以采用同样的策略解决。
+第 4 章  /  4.5 递归函数
+18 / 32
+示例4-13：解汉诺塔问题
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 17 =====
+代码：#include <iostream>
+using namespace std;
+void hanoi(char x,char y,char z,int n) //把n个圆盘从x表示的柱子
+			              //移至y所表示的柱子，可以利用z表示的柱子。
+{	if (n == 1)
+	   cout << "1: " << x << "→" << y << endl;  
+			 //把第1个盘子从x表示的柱子移至y所表示的柱子。
+	else
+	{ hanoi(x,z,y,n-1);  //把n-1个圆盘从x表示的柱子移至z所表示的柱子。
+	   cout << n << ": " << x << "→" << y << endl; 
+			  //把第n个圆盘从x表示的柱子移至y所表示的柱子。
+	   hanoi(z,y,x,n-1);  //把n-1个圆盘从z表示的柱子移至y所表示的柱子。
+	}
+}
+int main()
+{  hanoi('A','B','C',3);
+    return 0;
+}
+第 4 章  /  4.5 递归函数
+19 / 32
+汉诺塔的递归实现
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 18 =====
+hanoi('A','B','C',3);
+void hanoi(char x,char y,char z,int n) //A,B,C,1
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'B' << endl;  
+	else {
+	   hanoi('A','C','B',0); 
+	   cout<<1<<": "<< 'A' <<"→"<< 'B' << endl; 
+	   hanoi('C','B','A',0); }
+}
+显示输出
+1:A → B
+void hanoi(char x,char y,char z,int n) //A,B,C,3
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'B' << endl;  
+	else {
+	   hanoi('A','C','B',2); 
+	   cout<<3<<": "<< 'A' <<"→"<< 'B' << endl; 
+	   hanoi('C','B','A',2); }
+}
+void hanoi(char x,char y,char z,int n) //A,C,B,2
+{	if (n == 1)
+	   cout << "1: "<< x <<"→"<< z << endl;  
+	else {
+	   hanoi('A','B','C',1); 
+	   cout<<2<<": "<< 'A' <<"→"<< 'C' << endl; 
+	   hanoi('B','C','A',1); }
+}
+第 4 章  /  4.5 递归函数
+20 / 32
+汉诺塔执行过程分析
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 19 =====
+void hanoi(char x,char y,char z,int n) //A,B,C,3
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'B' << endl;  
+	else {
+	   hanoi('A','C','B',2); 
+	   cout<<3<<": "<< 'A' <<"→"<< 'B' << endl; 
+	   hanoi('C','B','A',2); }
+}
+void hanoi(char x,char y,char z,int n) //A,C,B,2
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'C' << endl;  
+	else {
+	   hanoi('A','B','C',1); 
+	   cout<<2<<": "<< 'A' <<"→"<< 'C' << endl; 
+	   hanoi('B','C','A',1); }
+}
+第 4 章  /  4.5 递归函数
+21 / 32
+汉诺塔：第 2 步
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 20 =====
+void hanoi(char x,char y,char z,int n) //A,B,C,3
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'B' << endl;  
+	else {
+	   hanoi('A','C','B',2); 
+	   cout<<3<<": "<< 'A' <<"→"<< 'B' << endl; 
+	   hanoi('C','B','A',2); }
+}
+void hanoi(char x,char y,char z,int n) //A,C,B,2
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'C' << endl;  
+	else {
+	   hanoi('A','B','C',1); 
+	   cout<<2<<": "<< 'A' <<"→"<< 'C' << endl; 
+	   hanoi('B','C','A',1); }
+}
+显示输出
+1:A → B
+2:A → C
+1:B → C
+void hanoi(char x,char y,char z,int n) //B,C,A,1
+{	if (n == 1)
+	   cout << "1: "<< 'B' <<"→"<< 'C' << endl;  
+	else {
+	   hanoi('B','A','C',0); 
+	   cout<<1<<": "<< 'B' <<"→"<< 'C' << endl; 
+	   hanoi('A','C','B',0); }
+}
+第 4 章  /  4.5 递归函数
+22 / 32
+汉诺塔：第 3 步
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 21 =====
+void hanoi(char x,char y,char z,int n) //A,B,C,3
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'B' << endl;  
+	else {
+	   hanoi('A','C','B',2); 
+	   cout<<3<<": "<< 'A' <<"→"<< 'B' << endl; 
+	   hanoi('C','B','A',2); }
+}
+void hanoi(char x,char y,char z,int n) //A,C,B,2
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'C' << endl;  
+	else {
+	   hanoi('A','B','C',1); 
+	   cout<<2<<": "<< 'A' <<"→"<< 'C' << endl; 
+	   hanoi('B','C','A',1); }
+}
+hanoi('A','B','C',3);
+显示输出
+1:A → B
+2:A → C
+1:B → C
+第 4 章  /  4.5 递归函数
+23 / 32
+汉诺塔：第一次递归返回
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 22 =====
+void hanoi(char x,char y,char z,int n) //A,B,C,3
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'B' << endl;  
+	else {
+	   hanoi('A','C','B',2); 
+	   cout<<3<<": "<< 'A' <<"→"<< 'B' << endl; 
+	   hanoi('C','B','A',2); }
+}
+hanoi('A','B','C',3);
+第 4 章  /  4.5 递归函数
+24 / 32
+汉诺塔：第 4 步
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 23 =====
+void hanoi(char x,char y,char z,int n) //A,B,C,3
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'B' << endl;  
+	else {
+	   hanoi('A','C','B',2); 
+	   cout<<3<<": "<< 'A' <<"→"<< 'B' << endl; 
+	   hanoi('C','B','A',2); }
+}
+void hanoi(char x,char y,char z,int n) //C,B,A,2
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'C' << endl;  
+	else {
+	   hanoi('C','A','B',1); 
+	   cout<<2<<": "<< 'C' <<"→"<< 'B' << endl; 
+	   hanoi('A','B','C',1); }
+}
+hanoi('A','B','C',3);
+显示输出
+1:A → B
+2:A → C
+1:B → C
+3:A → B
+1:C → A
+void hanoi(char x,char y,char z,int n) //C,A,B,1
+{	if (n == 1)
+	   cout << "1: "<< 'C' <<"→"<< 'A' << endl;  
+	else {
+	   hanoi('C','B','A',0); 
+	   cout<<1<<": "<< 'C' <<"→"<< 'A' << endl; 
+	   hanoi('B','A','C',0); }
+}
+第 4 章  /  4.5 递归函数
+25 / 32
+汉诺塔：第 5 步
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 24 =====
+void hanoi(char x,char y,char z,int n) //A,B,C,3
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'B' << endl;  
+	else {
+	   hanoi('A','C','B',2); 
+	   cout<<3<<": "<< 'A' <<"→"<< 'B' << endl; 
+	   hanoi('C','B','A',2); }
+}
+void hanoi(char x,char y,char z,int n) //C,B,A,2
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'C' << endl;  
+	else {
+	   hanoi('C','A','B',1); 
+	   cout<<2<<": "<< 'C' <<"→"<< 'B' << endl; 
+	   hanoi('A','B','C',1); }
+}
+hanoi('A','B','C',3);
+显示输出
+1:A → B
+2:A → C
+1:B → C
+3:A → B
+1:C → A
+2:C → B
+第 4 章  /  4.5 递归函数
+26 / 32
+汉诺塔：第 6 步
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 25 =====
+void hanoi(char x,char y,char z,int n) //A,B,C,3
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'B' << endl;  
+	else {
+	   hanoi('A','C','B',2); 
+	   cout<<3<<": "<< 'A' <<"→"<< 'B' << endl; 
+	   hanoi('C','B','A',2); }
+}
+void hanoi(char x,char y,char z,int n) //C,B,A,2
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'C' << endl;  
+	else {
+	   hanoi('C','A','B',1); 
+	   cout<<2<<": "<< 'C' <<"→"<< 'B' << endl; 
+	   hanoi('A','B','C',1); }
+}
+hanoi('A','B','C',3);
+显示输出
+1:A → B
+2:A → C
+1:B → C
+3:A → B
+1:C → A
+2:C → B
+1:A → B
+void hanoi(char x,char y,char z,int n) //A,B,C,1
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'B' << endl;  
+	else {
+	   hanoi('A','C','B',0); 
+	   cout<<1<<": "<< 'A' <<"→"<< 'B' << endl; 
+	   hanoi('C','B','A',0); }
+}
+第 4 章  /  4.5 递归函数
+27 / 32
+汉诺塔：第 7 步
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 26 =====
+void hanoi(char x,char y,char z,int n) //A,B,C,3
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'B' << endl;  
+	else {
+	   hanoi('A','C','B',2); 
+	   cout<<3<<": "<< 'A' <<"→"<< 'B' << endl; 
+	   hanoi('C','B','A',2); }
+}
+void hanoi(char x,char y,char z,int n) //C,B,A,2
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'C' << endl;  
+	else {
+	   hanoi('C','A','B',1); 
+	   cout<<2<<": "<< 'C' <<"→"<< 'B' << endl; 
+	   hanoi('A','B','C',1); }
+}
+hanoi('A','B','C',3);
+显示输出
+1:A → B
+2:A → C
+1:B → C
+3:A → B
+1:C → A
+2:C → B
+1:A → B
+第 4 章  /  4.5 递归函数
+28 / 32
+汉诺塔：第二次递归返回
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 27 =====
+void hanoi(char x,char y,char z,int n) //A,B,C,3
+{	if (n == 1)
+	   cout << "1: "<< 'A' <<"→"<< 'B' << endl;  
+	else {
+	   hanoi('A','C','B',2); 
+	   cout<<3<<": "<< 'A' <<"→"<< 'B' << endl; 
+	   hanoi('C','B','A',2); }
+}
+hanoi('A','B','C',3);
+显示输出
+1:A → B
+2:A → C
+1:B → C
+3:A → B
+1:C → A
+2:C → B
+1:A → B
+退出程序
+第 4 章  /  4.5 递归函数
+29 / 32
+汉诺塔：执行结束
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 28 =====
+递归的缺点，由于递归表达的重复操作是通过函数调用来实现的，而函数调用是有开销的。
+栈空间的大小也会限制递归的深度。 
+递归算法有时会出现重复计算。 
+递归与循环的选择，循环为实现重复操作提供了一种途径。递归函数则是实现重复操作的另一个途径。
+对于一些递归定义的问题，用递归函数来解决会显得比较自然和简洁，而用循环来解决这样的问题，有时会很复杂，不仅不易设计和理解，而且必须要给出具体的操作步骤（循环控制），容易出错。 
+另外，在实现对数据的操作上，循环与递归有一点不同：
+循环是在同一组变量上进行重复操作（循环常常又称为迭代）
+递归则是在不同的变量组（属于递归函数的不同实例）上进行重复操作。
+第 4 章  /  4.5 递归函数
+30 / 32
+递归与循环的选择
+第 4 章  /  4.5 递归函数
+
+===== SLIDE 29 =====
+int fib(int n)
+{	if (n == 1 || n == 2) 
+		 return 1;
+	else 
+		 return fib(n-2)+fib(n-1);
+} 
+从前面过程分析得出，计算fib(n)时要计算fib(n-1)和fib(n-2)，
+计算fib(n-1)时要计算fib(n-2)和fib(n-3)
+可用“动态规划”（Dynamic Programming）技术来解决：
+把计算过的内容保存下来（结合数组），以后需要时不再计算，直接用保存的结果。
+第 4 章  /  4.5 递归函数
+31 / 32
+示例：解决递归的重复计算
+第 4 章  /  4.5 递归函数

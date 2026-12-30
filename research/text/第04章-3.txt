@@ -1,0 +1,1762 @@
+FILE: 第04章-3.pptx | slides: 45
+
+===== SLIDE 1 =====
+第 4 章 过程（功能）抽象
+子程序
+4.6 C++ 函数的进一步讨论
+谨记：开发工具的编译提示信息才是编程一生的老师，老师仅是陪伴你们四个月的编译提示信息的复读机。务必与开发工具编译提示
+信息，相识相遇相知相守。
+[NOTES] 第4章 过程（功能）抽象——子程序
+4.6 C++函数的进一步讨论
+
+===== SLIDE 2 =====
+第 4 章  /  目录与学习目标
+02 / 83
+本章目录与学习目标
+第 4 章  /  4.6 C++ 函数的进一步讨论
+本章目录
+学习目标
+4.1 过程抽象概述
+4.2 C++ 函数
+4.3 变量的局部性
+4.4 程序的多模块结构
+4.5 递归函数
+4.6 C++ 函数的进一步讨论
+熟悉过程抽象与子程序
+掌握 C++ 函数
+掌握局部变量与全局变量
+熟悉 C++ 程序的多模块结构
+熟悉标准库函数
+了解匿名函数
+本部分学习 4.6：把函数写得更清楚，并把处理规则作为参数传递。
+
+===== SLIDE 3 =====
+第 4 章  /  4.6 学习路线
+03 / 83
+本节学习路线
+第 4 章  /  4.6 C++ 函数的进一步讨论
+语言基础与内存
+局部声明、常量、引用、异常及动态对象
+函数接口与效率
+宏、inline、默认参数和名空间
+函数名重载
+候选函数、转换等级和调用歧义
+函数指针与回调
+数值积分、可替换的排序规则
+λ 表达式
+捕获环境、立即调用和算法参数
+C++11 语法
+范围 for、auto 类型推导
+代码以 C++11 为基准，代码页突出当前知识点。
+省略的头文件和完整可运行程序放在该页备注中。
+“预期编译失败”用于演示错误规则，不能直接运行。
+
+===== SLIDE 4 =====
+C与C++区别
+第 4 章  /  4.6 C++ 函数的进一步讨论
+[NOTES] 小函数：调用开销从哪里来
+普通调用可能涉及参数、返回地址和局部状态。
+频繁的小函数调用可能成为优化目标。
+
+输出：14
+实际开销由平台与优化决定；宏展开和内联都不是“必然更快”的保证。
+
+完整示例（C++11）：
+#include <iostream>
+int square(int x) { return x * x; }
+int main() {
+  int total = 0;
+  for (int i = 1; i <= 3; ++i)
+    total += square(i);
+  std::cout << total << '\n';
+}
+
+预期输出：
+14
+
+参考：https://eel.is/c++draft/expr.call
+参考：https://eel.is/c++draft/dcl.inline
+
+===== SLIDE 5 =====
+第 4 章  /  C 与 C++ 的区别
+04 / 83
+C++：过程、对象与泛型
+第 4 章  /  4.6 C++ 函数的进一步讨论
+函数组织过程，类组织数据与操作。
+模板让同一逻辑适用于不同类型。
+C++ 与 C 高度兼容
+C/C++对比：C以函数组织过程；C++还提供类与模板。
+[NOTES] C++：过程、对象与泛型
+函数组织过程，类组织数据与操作。
+模板让同一逻辑适用于不同类型。
+
+输出：6 5
+C++ 与 C 高度兼容，但不是 C 的完全超集；本节采用 C++11。
+
+完整示例（C++11）：
+#include <iostream>
+int twice(int x) { return x+x; }
+struct Box { int value; int get() const { return value; } };
+template<class T> T twiceT(T x) { return x+x; }
+int main() {
+  Box b{3};
+  std::cout << twice(b.get()) << ' ' << twiceT(2.5) << '\n';
+}
+
+预期输出：
+6 5
+
+参考：https://eel.is/c++draft/diff.iso
+参考：https://eel.is/c++draft/class
+参考：https://eel.is/c++draft/temp
+ 
+C/C++对比：C以函数组织过程；C++还提供类与模板。
+这里描述语言直接提供的组织机制；C++不是C的完全超集。
+参考：https://eel.is/c++draft/class
+参考：https://eel.is/c++draft/temp.pre
+
+===== SLIDE 6 =====
+第 4 章  /  C 与 C++ 的区别
+05 / 83
+局部变量：接近使用点再定义
+第 4 章  /  4.6 C++ 函数的进一步讨论
+声明可以出现在语句之间。
+缩短变量的可见范围，便于阅读与维护。
+#include <iostream>
+int main() {
+  int count = 3;
+  std::cout << "count=" << count << '\n';
+  int total = count * 20;
+  std::cout << "total=" << total << '\n';
+}
+输出：count=3；total=60
+“声明夹在语句中”并非现代 C++ 独有；C99 起的 C 也允许。
+C/C++对比：C90 块内先声明后写语句；C99 起与 C++ 均可交错。
+[NOTES] 局部变量：接近使用点再定义
+声明可以出现在语句之间。
+缩短变量的可见范围，便于阅读与维护。
+
+输出：count=3；total=60
+“声明夹在语句中”并非现代 C++ 独有；C99 起的 C 也允许。
+
+完整示例（C++11）：
+#include <iostream>
+int main() {
+  int count = 3;
+  std::cout << "count=" << count << '\n';
+  int total = count * 20;
+  std::cout << "total=" << total << '\n';
+}
+
+预期输出：
+count=3
+total=60
+
+参考：https://eel.is/c++draft/stmt.dcl
+参考：https://eel.is/c++draft/basic.scope.block
+ 
+C/C++对比：C90 块内先声明后写语句；C99 起与 C++ 均可交错。
+C90的限制是同一块内先声明再写语句；C99、C11、C17、C23均允许交错。
+参考：https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=15
+参考：https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=165
+参考：https://eel.is/c++draft/stmt.block
+
+===== SLIDE 7 =====
+第 4 章  /  C 与 C++ 的区别
+07 / 83
+初始化：等号、圆括号与花括号
+第 4 章  /  4.6 C++ 函数的进一步讨论
+定义时给初值，区别于定义后的赋值。
+C++11 花括号{}初始化还能限制窄化转换。
+#include <iostream>
+int main() {
+  int a = 0;  // 拷贝初始化
+  int b(0);   // 直接初始化
+  int c{0};   // 列表初始化
+  c = 7;      // 赋值
+  std::cout << a << ' ' << b << ' ' << c << '\n';
+  // int d{3.5};  // 错误：窄化转换
+}
+输出：0 0 7
+这几种写法对 int 的示例结果相同；对类对象，初始化规则可能不同。
+C/C++对比：C用int x=0；C++支持int x(0)，C++11引入int x{0}。
+[NOTES] 初始化：等号、圆括号与花括号
+定义时给初值，区别于定义后的赋值。
+C++11 花括号初始化还能限制窄化转换。
+
+输出：0 0 7
+这几种写法对 int 的示例结果相同；对类对象，初始化规则可能不同。
+
+完整示例（C++11）：
+#include <iostream>
+int main() {
+  int a = 0;  // 拷贝初始化
+  int b(0);   // 直接初始化
+  int c{0};   // 列表初始化
+  c = 7;      // 赋值
+  std::cout << a << ' ' << b << ' ' << c << '\n';
+  // int d{3.5};  // 错误：窄化转换
+}
+
+预期输出：
+0 0 7
+
+参考：https://eel.is/c++draft/dcl.init
+参考：https://eel.is/c++draft/dcl.init.list
+ 
+C/C++对比：C用int x=0；C++支持int x(0)，C++11引入int x{0}。
+C也支持int x={0}；本行比较的是省略等号的直接初始化写法。
+参考：https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=126
+参考：https://eel.is/c++draft/dcl.init
+参考：https://eel.is/c++draft/dcl.init.list
+
+===== SLIDE 8 =====
+第 4 章  /  C 与 C++ 的区别
+08 / 83
+条件：用 bool 表达真与假
+第 4 章  /  4.6 C++ 函数的进一步讨论
+数值 0 转为 false，非 0 转为 true。
+布尔变量直接表达条件的含义。
+#include <iostream>
+int main() {
+  bool empty = (0 == 0);
+  bool ready = 5;
+  bool stopped = 0;
+  std::cout << std::boolalpha
+            << empty << ' ' << ready << ' '
+            << stopped << '\n';
+}
+输出：true true false
+boolalpha 使输出显示 true/false；默认输出通常是 1/0。
+C/C++对比：bool在C++/C23内建；C99至C17需<stdbool.h>。
+[NOTES] 条件：用 bool 表达真与假
+数值 0 转为 false，非 0 转为 true。
+布尔变量直接表达条件的含义。
+
+输出：true true false
+boolalpha 使输出显示 true/false；默认输出通常是 1/0。
+
+完整示例（C++11）：
+#include <iostream>
+int main() {
+  bool empty = (0 == 0);
+  bool ready = 5;
+  bool stopped = 0;
+  std::cout << std::boolalpha
+            << empty << ' ' << ready << ' '
+            << stopped << '\n';
+}
+
+预期输出：
+true true false
+
+参考：https://eel.is/c++draft/conv.bool
+参考：https://eel.is/c++draft/basic.fundamental
+ 
+C/C++对比：bool在C++/C23内建；C99至C17需<stdbool.h>。
+C99至C17的_Bool是关键字；头文件提供bool宏。C23的bool直接成为关键字，C90没有标准布尔类型。
+参考：https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=305
+参考：https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3096.pdf#page=72
+参考：https://eel.is/c++draft/basic.fundamental
+
+===== SLIDE 9 =====
+第 4 章  /  C 与 C++ 的区别
+09 / 83
+注释：解释代码的意图
+第 4 章  /  4.6 C++ 函数的进一步讨论
+// 延续到行末，适合简短说明。
+/* ... */ 可以跨行，但不能相互嵌套。
+#include <iostream>
+int main() {
+  // 使用整数分，避免货币小数误差
+  int cents = 125;
+  /* 将分拆成“元”和“分”，
+     这里只演示整数运算。 */
+  std::cout << cents / 100 << " yuan "
+            << cents % 100 << " cents\n";
+}
+输出：1 yuan 25 cents
+注释不参与程序运行；现代 C 也支持 //，不是C++ 独有。
+C/C++对比：C90仅有/*...*/；C99起与C++都支持//。
+[NOTES] 注释：解释代码的意图
+// 延续到行末，适合简短说明。
+/* ... */ 可以跨行，但不能相互嵌套。
+
+输出：1 yuan 25 cents
+注释不参与程序运行；现代 C 也支持 //，不要把它视为 C++ 独有。
+
+完整示例（C++11）：
+#include <iostream>
+int main() {
+  // 使用整数分，避免货币小数误差
+  int cents = 125;
+  /* 将分拆成“元”和“分”，
+     这里只演示整数运算。 */
+  std::cout << cents / 100 << " yuan "
+            << cents % 100 << " cents\n";
+}
+
+预期输出：
+1 yuan 25 cents
+
+参考：https://eel.is/c++draft/lex.comment
+ 
+C/C++对比：C90仅有/*...*/；C99起与C++都支持//。
+均指语言标准，不讨论编译器扩展。
+参考：https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=15
+参考：https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=93
+参考：https://eel.is/c++draft/lex.comment
+
+===== SLIDE 10 =====
+第 4 章  /  C 与 C++ 的区别
+10 / 83
+输入与输出：cin / cout
+第 4 章  /  4.6 C++ 函数的进一步讨论
+cin 用 >> 读取，cout 用 << 输出。
+先检查输入是否成功，再使用读取的值。
+#include <iostream>
+int main() {
+  int x = 0, y = 0;
+  if (std::cin >> x >> y) {
+    std::cout << x + y << '\n';
+  } else {
+    std::cout << "invalid input\n";
+  }
+}
+输出：7
+输入 3 4 时得到 7；cin、cout 位于 std 名空间，需包含 <iostream>。
+C/C++对比：C用printf/scanf等；C++还提供cin/cout。
+[NOTES] 输入与输出：cin / cout
+cin 用 >> 读取，cout 用 << 输出。
+先检查输入是否成功，再使用读取的值。
+
+输出：7
+输入 3 4 时得到 7；cin、cout 位于 std 名空间，需包含 <iostream>。
+
+完整示例（C++11）：
+#include <iostream>
+int main() {
+  int x = 0, y = 0;
+  if (std::cin >> x >> y) {
+    std::cout << x + y << '\n';
+  } else {
+    std::cout << "invalid input\n";
+  }
+}
+输入：
+3 4
+
+预期输出：
+7
+
+参考：https://eel.is/c++draft/iostream.objects
+参考：https://eel.is/c++draft/istream.formatted
+ 
+C/C++对比：C用printf/scanf等；C++还提供cin/cout。
+C++仍可用C式输入输出；cin与cout来自C++标准库。
+参考：https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=314
+参考：https://eel.is/c++draft/iostream.objects
+
+===== SLIDE 11 =====
+第 4 章  /  C 与 C++ 的区别
+11 / 83
+引用：给已有对象起别名
+第 4 章  /  4.6 C++ 函数的进一步讨论
+引用形参可以直接操作调用者的对象。
+引用必须绑定有效对象，并注意对象生存期。
+#include <iostream>
+void addOne(int& value) { ++value; }
+int main() {
+  int score = 9;
+  int& alias = score;
+  alias += 2;
+  addOne(score);
+  std::cout << score << '\n';
+}
+输出：12
+引用不能重新绑定；它可减少空指针式接口，但仍可能悬空，不能笼统说绝对安全。
+C/C++对比：C无引用，常用指针传址；C++可用引用修改原对象。
+[NOTES] 引用：给已有对象起别名
+引用形参可以直接操作调用者的对象。
+引用必须绑定有效对象，并注意对象生存期。
+
+输出：12
+引用不能重新绑定；它可减少空指针式接口，但仍可能悬空，不能笼统说绝对安全。
+
+完整示例（C++11）：
+#include <iostream>
+void addOne(int& value) { ++value; }
+int main() {
+  int score = 9;
+  int& alias = score;
+  alias += 2;
+  addOne(score);
+  std::cout << score << '\n';
+}
+
+预期输出：
+12
+
+参考：https://eel.is/c++draft/dcl.ref
+参考：https://eel.is/c++draft/dcl.init.ref
+ 
+C/C++对比：C无引用，常用指针传址；C++可用引用修改原对象。
+这里的引用指int&等语言引用类型；并非泛指用地址访问对象。
+参考：https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=57
+参考：https://eel.is/c++draft/dcl.ref
+
+===== SLIDE 12 =====
+第 4 章  /  C 与 C++ 的区别
+12 / 83
+异常：分开正常流程与错误处理
+第 4 章  /  4.6 C++ 函数的进一步讨论
+throw 报告异常，catch 处理对应异常。
+try 内保留正常流程，避免逐层混杂错误码判断。
+#include <iostream>
+#include <stdexcept>
+int divide(int a, int b) {
+  if (b == 0) throw std::invalid_argument("zero");
+  return a / b;
+}
+int main() {
+  try { std::cout << divide(8, 0) << '\n'; }
+  catch (const std::exception& e) {
+    std::cout << e.what() << '\n';
+  }
+}
+输出：zero
+C 与 C++ 都能使用错误码；异常是另一种错误传播机制，并非所有错误都应抛异常。
+C/C++对比：C用错误码等处理错误；C++还支持try/throw/catch。
+[NOTES] 异常：分开正常流程与错误处理
+throw 报告异常，catch 处理对应异常。
+try 内保留正常流程，避免逐层混杂错误码判断。
+
+输出：zero
+C 与 C++ 都能使用错误码；异常是另一种错误传播机制，并非所有错误都应抛异常。
+
+完整示例（C++11）：
+#include <iostream>
+#include <stdexcept>
+int divide(int a, int b) {
+  if (b == 0) throw std::invalid_argument("zero");
+  return a / b;
+}
+int main() {
+  try { std::cout << divide(8, 0) << '\n'; }
+  catch (const std::exception& e) {
+    std::cout << e.what() << '\n';
+  }
+}
+
+预期输出：
+zero
+
+参考：https://eel.is/c++draft/except
+参考：https://eel.is/c++draft/except.throw
+参考：https://eel.is/c++draft/except.handle
+ 
+C/C++对比：C用错误码等处理错误；C++还支持try/throw/catch。
+C++也支持错误码；C不具有C++式异常语法。
+参考：https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=223
+参考：https://eel.is/c++draft/except
+
+===== SLIDE 13 =====
+第 4 章  /  C 与 C++ 的区别
+13 / 83
+标准库：头文件与 std 命名空间
+第 4 章  /  4.6 C++ 函数的进一步讨论
+C 的常用库功能在 C++ 中仍可使用。
+使用对应的 c 前缀头文件，并显式写 std::。
+#include <iostream>
+#include <cmath>
+#include <cstdlib>
+int main() {
+  std::cout << std::sqrt(9.0) << ' '
+            << std::abs(-4) << '\n';
+}
+输出：3 4
+例如 math.h 对应 <cmath>
+C/C++对比：C用<math.h>与sqrt；C++可用<cmath>与std::sqrt。
+[NOTES] 标准库：头文件与 std 名空间
+C 的常用库功能在 C++ 中仍可使用。
+使用对应的 c 前缀头文件，并显式写 std::。
+
+输出：3 4
+例如 math.h 对应 <cmath>；兼容头仍存在，并非简单删除所有 .h。
+
+完整示例（C++11）：
+#include <iostream>
+#include <cmath>
+#include <cstdlib>
+int main() {
+  std::cout << std::sqrt(9.0) << ' '
+            << std::abs(-4) << '\n';
+}
+
+预期输出：
+3 4
+
+参考：https://eel.is/c++draft/headers
+参考：https://eel.is/c++draft/cmath.syn
+参考：https://eel.is/c++draft/cstdlib.syn
+ 
+C/C++对比：C用<math.h>与sqrt；C++可用<cmath>与std::sqrt。
+C++保留C兼容头，并非把所有.h删除；<cmath>保证相应名字位于std。
+参考：https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf#page=249
+参考：https://eel.is/c++draft/headers
+参考：https://eel.is/c++draft/cmath.syn
+
+===== SLIDE 14 =====
+宏与内联函数-宏
+第 4 章  /  4.6 C++ 函数的进一步讨论
+[NOTES] 小函数：调用开销从哪里来
+普通调用可能涉及参数、返回地址和局部状态。
+频繁的小函数调用可能成为优化目标。
+
+输出：14
+实际开销由平台与优化决定；宏展开和内联都不是“必然更快”的保证。
+
+完整示例（C++11）：
+#include <iostream>
+int square(int x) { return x * x; }
+int main() {
+  int total = 0;
+  for (int i = 1; i <= 3; ++i)
+    total += square(i);
+  std::cout << total << '\n';
+}
+
+预期输出：
+14
+
+参考：https://eel.is/c++draft/expr.call
+参考：https://eel.is/c++draft/dcl.inline
+
+===== SLIDE 15 =====
+第 4 章  /  宏与内联函数
+14 / 83
+小函数：调用开销从哪里来
+第 4 章  /  4.6 C++ 函数的进一步讨论
+普通调用可能涉及参数、返回地址和局部状态。
+频繁的小函数调用可能成为优化目标。
+#include <iostream>
+int square(int x) { return x * x; }
+int main() {
+  int total = 0;
+  for (int i = 1; i <= 3; ++i)
+    total += square(i);
+  std::cout << total << '\n';
+}
+输出：14
+实际开销由平台与优化决定；宏展开和内联都不是“必然更快”的保证。
+普通函数：
+调用位置
+   ↓ 准备参数，必要时保存状态
+跳转到函数
+   ↓ 执行 
+从函数返回调用位置
+   ↓ 必要时恢复状态
+继续执行后面的代码
+[NOTES] 小函数：调用开销从哪里来
+普通调用可能涉及参数、返回地址和局部状态。
+频繁的小函数调用可能成为优化目标。
+
+输出：14
+实际开销由平台与优化决定；宏展开和内联都不是“必然更快”的保证。
+
+完整示例（C++11）：
+#include <iostream>
+int square(int x) { return x * x; }
+int main() {
+  int total = 0;
+  for (int i = 1; i <= 3; ++i)
+    total += square(i);
+  std::cout << total << '\n';
+}
+
+预期输出：
+14
+
+参考：https://eel.is/c++draft/expr.call
+参考：https://eel.is/c++draft/dcl.inline
+
+===== SLIDE 16 =====
+第 4 章  /  宏与内联函数
+15 / 83
+带参数的宏：先展开，再编译
+第 4 章  /  4.6 C++ 函数的进一步讨论
+宏把实参记号替换进宏体。
+它看起来像函数调用，但没有函数调用语义。
+#include <iostream>
+#define MAX(a,b) ((a > b) ? a : b)
+int main() {
+  int x = 3, y = 8;
+  int result = MAX(x, y) //相当于直接展开，
+                         //即int result=((x > y) ? x : y) 
+  std::cout << result << '\n';
+}
+输出：8
+带参数的宏：
+调用位置直接执行 a>b?a:b 
+  ↓
+继续执行后面的代码
+[NOTES] 带参数的宏：先展开，再编译
+宏把实参记号替换进宏体。
+它看起来像函数调用，但没有函数调用语义。
+
+输出：8
+格式：#define 宏名(参数表) 替换记号；函数式宏名与左括号之间不能有空格。
+
+完整示例（C++11）：
+#include <iostream>
+#define MAX(a,b) (((a) > (b)) ? (a) : (b))
+int main() {
+  int x = 3, y = 8;
+  std::cout << MAX(x, y) << '\n';
+  // 展开后：(((x) > (y)) ? (x) : (y))
+}
+
+预期输出：
+8
+
+参考：https://eel.is/c++draft/cpp.replace
+参考：https://eel.is/c++draft/cpp.subst
+
+===== SLIDE 17 =====
+第 4 章  /  宏与内联函数
+16 / 83
+宏的括号：优先级会改变结果
+第 4 章  /  4.6 C++ 函数的进一步讨论
+宏体参数和整体都需要合适的括号。
+先写出展开结果，再按运算符优先级解释。
+#include <iostream>
+#define BAD(a,b) a>b?a:b
+int main() {
+  int x = 3, y = 8, z = 4;
+  int actual = 10 + BAD(x,y) + z;
+  // 实际：10+x>y?x:y+z
+  int intended = 10 + (x>y?x:y) + z;
+  std::cout << actual << ' ' << intended << '\n';
+}
+输出：3 22
+实际结果是 3；设计目标是先求较大值 8，再加 10 和 4，得到 22。
+[NOTES] 宏的括号：优先级会改变结果
+宏体参数和整体都需要合适的括号。
+先写出展开结果，再按运算符优先级解释。
+
+输出：3 22
+实际结果是 3；设计目标是先求较大值 8，再加 10 和 4，得到 22。
+
+完整示例（C++11）：
+#include <iostream>
+#define BAD(a,b) a>b?a:b
+int main() {
+  int x = 3, y = 8, z = 4;
+  int actual = 10 + BAD(x,y) + z;
+  // 实际：(10+x)>y ? x : (y+z)
+  int intended = 10 + (x>y ? x:y) + z;
+  std::cout << actual << ' ' << intended << '\n';
+}
+
+预期输出：
+3 22
+
+参考：https://eel.is/c++draft/cpp.subst
+参考：https://eel.is/c++draft/expr.cond
+参考：https://eel.is/c++draft/expr.add
+
+===== SLIDE 18 =====
+第 4 章  /  宏与内联函数
+17 / 83
+宏的重复求值：副作用可能翻倍
+第 4 章  /  4.6 C++ 函数的进一步讨论
+被选中的实参可能在比较后再次计算。
+不要把自增、输入等有副作用的表达式传入。
+#include <iostream>
+#define MAX(a,b) ((a > b) ? a : b)
+int main() {
+  int x = 2, y = 1;
+  int result = MAX(++x, y);
+  // int result = ((++x>y)?++x:y)
+  std::cout << result << ' ' << x << '\n';
+}
+输出：4 4
+比较时 x 先变为 3；分支再次 ++x，变为 4
+[NOTES] 宏的重复求值：副作用可能翻倍
+被选中的实参可能在比较后再次计算。
+不要把自增、输入等有副作用的表达式传入。
+
+输出：4 4
+比较时 x 先变为 3；真分支再次 ++x，变为 4。x+1、y*2 也可能重复计算。
+
+完整示例（C++11）：
+#include <iostream>
+#define MAX(a,b) (((a) > (b)) ? (a) : (b))
+int main() {
+  int x = 2, y = 1;
+  int result = MAX(++x, y);
+  std::cout << result << ' ' << x << '\n';
+}
+
+预期输出：
+4 4
+
+参考：https://eel.is/c++draft/cpp.subst
+参考：https://eel.is/c++draft/expr.cond
+
+===== SLIDE 19 =====
+第 4 章  /  宏与内联函数
+18 / 83
+宏没有形参类型
+第 4 章  /  4.6 C++ 函数的进一步讨论
+宏替换阶段不检查函数式参数类型。
+替换后的表达式仍由 C++ 编译器检查。
+#include <iostream>
+#define MAX(a,b) ((a > b) ? a : b)
+
+int maxInt(int a, int b) { 
+return a>b ? a:b; 
+}
+
+int main() {
+  std::cout << MAX(3, 4.8) << ' '
+            << maxInt(3, 4.8) << '\n';
+}
+输出：4.8 4
+maxInt 的 int 形参使 4.8 转换为 4。
+[NOTES] 宏没有形参类型
+宏替换阶段不检查函数式参数类型。
+替换后的表达式仍由 C++ 编译器检查。
+
+输出：4.8 4
+宏没有独立函数调用帧，调试常更困难；maxInt 的 int 形参使 4.8 转换为 4。
+
+完整示例（C++11）：
+#include <iostream>
+#define MAX(a,b) (((a) > (b)) ? (a) : (b))
+int maxInt(int a, int b) { return a>b ? a:b; }
+int main() {
+  std::cout << MAX(3, 4.8) << ' '
+            << maxInt(3, 4.8) << '\n';
+}
+
+预期输出：
+4.8 4
+
+参考：https://eel.is/c++draft/cpp.subst
+参考：https://eel.is/c++draft/expr.call
+参考：https://eel.is/c++draft/conv.fpint
+
+===== SLIDE 20 =====
+宏与内联函数-内联函数
+第 4 章  /  4.6 C++ 函数的进一步讨论
+[NOTES] 小函数：调用开销从哪里来
+普通调用可能涉及参数、返回地址和局部状态。
+频繁的小函数调用可能成为优化目标。
+
+输出：14
+实际开销由平台与优化决定；宏展开和内联都不是“必然更快”的保证。
+
+完整示例（C++11）：
+#include <iostream>
+int square(int x) { return x * x; }
+int main() {
+  int total = 0;
+  for (int i = 1; i <= 3; ++i)
+    total += square(i);
+  std::cout << total << '\n';
+}
+
+预期输出：
+14
+
+参考：https://eel.is/c++draft/expr.call
+参考：https://eel.is/c++draft/dcl.inline
+
+===== SLIDE 21 =====
+第 4 章  /  宏与内联函数
+19 / 83
+inline（内联）函数
+第 4 章  /  4.6 C++ 函数的进一步讨论
+减少小函数调用的开销
+
+inline 函数遵守类型检查与参数传递规则。
+
+每个实参在一次调用中只求值一次。
+#include <iostream>
+inline int maxInt(int a, int b) {
+  return a > b ? a : b;
+}
+与 MAX(++x,1) 宏调用对比：++x 只执行一次；能否展开由编译器决定。
+[NOTES] inline 仍然是一个函数
+inline 函数遵守类型检查与参数传递规则。
+每个实参在一次调用中只求值一次。
+
+输出：3 3
+与 MAX(++x,1) 宏调用对比：++x 只执行一次；能否展开由编译器决定。
+
+完整示例（C++11）：
+#include <iostream>
+inline int maxInt(int a, int b) {
+  return a > b ? a : b;
+}
+int main() {
+  int x = 2;
+  int result = maxInt(++x, 1);
+  std::cout << result << ' ' << x << '\n';
+}
+
+预期输出：
+3 3
+
+参考：https://eel.is/c++draft/dcl.inline
+参考：https://eel.is/c++draft/expr.call
+
+===== SLIDE 22 =====
+第 4 章  /  宏与内联函数
+19 / 83
+inline 减少开销
+第 4 章  /  4.6 C++ 函数的进一步讨论
+#include <iostream>
+inline int maxInt(int a, int b) {
+  return a > b ? a : b;
+}
+int main() {
+  int x = 2;
+  int result = maxInt(++x, 1);
+  std::cout << result << ' ' << x << '\n';
+}
+与 MAX(++x,1) 宏调用对比：++x 只执行一次；能否展开由编译器决定。
+普通函数：
+调用位置
+   ↓ 准备参数，必要时保存状态
+跳转到 maxInt
+   ↓ 执行 
+从 maxInt返回调用位置
+   ↓ 必要时恢复状态
+继续执行后面的代码
+内联函数：
+调用位置直接执行 a>b?a:b 
+  ↓
+继续执行后面的代码
+[NOTES] inline 仍然是一个函数
+inline 函数遵守类型检查与参数传递规则。
+每个实参在一次调用中只求值一次。
+
+输出：3 3
+与 MAX(++x,1) 宏调用对比：++x 只执行一次；能否展开由编译器决定。
+
+完整示例（C++11）：
+#include <iostream>
+inline int maxInt(int a, int b) {
+  return a > b ? a : b;
+}
+int main() {
+  int x = 2;
+  int result = maxInt(++x, 1);
+  std::cout << result << ' ' << x << '\n';
+}
+
+预期输出：
+3 3
+
+参考：https://eel.is/c++draft/dcl.inline
+参考：https://eel.is/c++draft/expr.call
+
+===== SLIDE 23 =====
+第 4 章  /  宏与内联函数
+19 / 83
+inline 仍然是一个函数
+第 4 章  /  4.6 C++ 函数的进一步讨论
+#include <iostream>
+inline int maxInt(int a, int b) {
+  return a > b ? a : b;
+}
+int main() {
+  int x = 2;
+  int result = maxInt(++x, 1);//每个实参在一次调用中只求值一次。
+  std::cout << result << ' ' << x << '\n';
+}
+输出：3 3
+与 MAX(++x,1) 宏调用对比：++x 只执行一次；能否展开由编译器决定。
+[NOTES] inline 仍然是一个函数
+inline 函数遵守类型检查与参数传递规则。
+每个实参在一次调用中只求值一次。
+
+输出：3 3
+与 MAX(++x,1) 宏调用对比：++x 只执行一次；能否展开由编译器决定。
+
+完整示例（C++11）：
+#include <iostream>
+inline int maxInt(int a, int b) {
+  return a > b ? a : b;
+}
+int main() {
+  int x = 2;
+  int result = maxInt(++x, 1);
+  std::cout << result << ' ' << x << '\n';
+}
+
+预期输出：
+3 3
+
+参考：https://eel.is/c++draft/dcl.inline
+参考：https://eel.is/c++draft/expr.call
+
+===== SLIDE 24 =====
+第 4 章  /  宏与内联函数
+20 / 83
+inline 不等于保证展开
+第 4 章  /  4.6 C++ 函数的进一步讨论
+递归函数也可以合法声明为 inline。
+编译器可以不展开，也可以优化未标记的函数。
+#include <iostream>
+inline int factorial(int n) {
+  return n <= 1 ? 1 : n * factorial(n - 1);
+}
+int main() {
+  std::cout << factorial(4) << '\n';
+}
+输出：24
+“能写 inline”与“每个调用都能完全展开”是两回事；不要用关键字推断性能。
+[NOTES] inline 不等于“保证展开”
+递归函数也可以合法声明为 inline。
+编译器可以不展开，也可以优化未标记的函数。
+
+输出：24
+“能写 inline”与“每个调用都能完全展开”是两回事；不要用关键字推断性能。
+
+完整示例（C++11）：
+#include <iostream>
+inline int factorial(int n) {
+  return n <= 1 ? 1 : n * factorial(n - 1);
+}
+int main() {
+  std::cout << factorial(4) << '\n';
+}
+
+预期输出：
+24
+
+参考：https://eel.is/c++draft/dcl.inline
+
+===== SLIDE 25 =====
+默认参数
+第 4 章  /  4.6 C++ 函数的进一步讨论
+[NOTES] 小函数：调用开销从哪里来
+普通调用可能涉及参数、返回地址和局部状态。
+频繁的小函数调用可能成为优化目标。
+
+输出：14
+实际开销由平台与优化决定；宏展开和内联都不是“必然更快”的保证。
+
+完整示例（C++11）：
+#include <iostream>
+int square(int x) { return x * x; }
+int main() {
+  int total = 0;
+  for (int i = 1; i <= 3; ++i)
+    total += square(i);
+  std::cout << total << '\n';
+}
+
+预期输出：
+14
+
+参考：https://eel.is/c++draft/expr.call
+参考：https://eel.is/c++draft/dcl.inline
+
+===== SLIDE 26 =====
+第 4 章  /  默认参数
+22 / 83
+默认参数：省略末尾的实参
+第 4 章  /  4.6 C++ 函数的进一步讨论
+调用者省略实参时，采用可见声明中的默认值。
+显式给出的实参优先于默认值。
+#include <iostream>
+void print(int v, int base = 10) {
+  if (v >= base) print(v / base, base);
+  std::cout << v % base;
+}
+int main() {
+  print(32, 2); std::cout << '\n';
+  print(28);    std::cout << '\n';
+}
+输出：100000；28
+此例只演示非负整数与 2—10 进制；print(28) 等价于 print(28,10)。
+[NOTES] 默认参数：省略末尾的实参
+调用者省略实参时，采用可见声明中的默认值。
+显式给出的实参优先于默认值。
+
+输出：100000；28
+此例只演示非负整数与 2—10 进制；print(28) 等价于 print(28,10)。
+
+完整示例（C++11）：
+#include <iostream>
+void print(int v, int base = 10) {
+  if (v >= base) print(v / base, base);
+  std::cout << v % base;
+}
+int main() {
+  print(32, 2); std::cout << '\n';
+  print(28);    std::cout << '\n';
+}
+
+预期输出：
+100000
+28
+
+参考：https://eel.is/c++draft/dcl.fct.default
+
+===== SLIDE 27 =====
+第 4 章  /  默认参数
+23 / 83
+默认参数必须连续靠右
+第 4 章  /  4.6 C++ 函数的进一步讨论
+某个形参有默认值后，右侧普通形参也要有。
+调用时只能从末尾连续省略实参。
+#include <iostream>
+int sum(int a, int b = 1, int c = 0) {
+  return a + b + c;
+}
+// int bad(int a, int b = 1, int c); // 错误
+int main() {
+  std::cout << sum(5) << ' '
+            << sum(5, 2) << '\n';
+}
+输出：6 7
+右侧默认值也可以来自同一作用域中此前的声明；此处聚焦常用的一次声明写法。
+[NOTES] 默认参数必须连续靠右
+某个形参有默认值后，右侧普通形参也要有。
+调用时只能从末尾连续省略实参。
+
+输出：6 7
+右侧默认值也可以来自同一作用域中此前的声明；此处聚焦常用的一次声明写法。
+
+完整示例（C++11）：
+#include <iostream>
+int sum(int a, int b = 1, int c = 0) {
+  return a + b + c;
+}
+// int bad(int a, int b = 1, int c); // 错误
+int main() {
+  std::cout << sum(5) << ' '
+            << sum(5, 2) << '\n';
+}
+
+预期输出：
+6 7
+
+参考：https://eel.is/c++draft/dcl.fct.default
+
+===== SLIDE 28 =====
+第 4 章  /  默认参数
+24 / 83
+默认值在同一作用域只指定一次
+第 4 章  /  4.6 C++ 函数的进一步讨论
+默认值写在声明中，定义也是一种声明。
+后续声明不能再次指定，即使数值相同。
+#include <iostream>
+int scale(int value, int factor = 2);
+int scale(int value, int factor) {
+  return value * factor;
+}
+// int scale(int, int = 2);  // 错误：重复默认值
+int main() {
+  std::cout << scale(3) << '\n';
+}
+输出：6
+规则按作用域判断，并非简单按“同一源文件”判断；内层声明不会继承外层默认值。
+[NOTES] 默认值在同一作用域只指定一次
+默认值写在声明中，定义也是一种声明。
+后续声明不能再次指定，即使数值相同。
+
+输出：6
+规则按作用域判断，并非简单按“同一源文件”判断；内层声明不会继承外层默认值。
+
+完整示例（C++11）：
+#include <iostream>
+int scale(int value, int factor = 2);
+int scale(int value, int factor) {
+  return value * factor;
+}
+// int scale(int, int = 2);  // 错误：重复默认值
+int main() {
+  std::cout << scale(3) << '\n';
+}
+
+预期输出：
+6
+
+参考：https://eel.is/c++draft/dcl.fct.default
+
+===== SLIDE 29 =====
+第 4 章  /  默认参数
+25 / 83
+跨源文件：用头文件统一默认值
+第 4 章  /  4.6 C++ 函数的进一步讨论
+默认实参由调用位置可见的声明决定。
+共享头文件可让多个调用者使用同一组默认值。
+// api.h
+void show(int value, int base = 10);
+
+// api.cpp：定义不重复默认值
+void show(int value, int base) {
+  std::cout << value << ' ' << base << '\n';
+}
+// 调用者包含 api.hpp 后，在 main 中：
+show(28);
+输出：28 10
+C++11 中普通函数的可见默认值可能不同；inline 函数跨翻译单元的默认值集合须一致。
+[NOTES] 跨源文件：用头文件统一默认值
+默认实参由调用位置可见的声明决定。
+共享头文件可让多个调用者使用同一组默认值。
+
+输出：28 10
+C++11 中普通函数的可见默认值可能不同；inline 函数跨翻译单元的默认值集合须一致。
+
+完整示例（C++11）：
+#include <iostream>
+void show(int value, int base = 10);
+void show(int value, int base) {
+  std::cout << value << ' ' << base << '\n';
+}
+int main() {
+  show(28);
+}
+
+预期输出：
+28 10
+
+参考：https://eel.is/c++draft/dcl.fct.default
+参考：https://eel.is/c++draft/basic.def.odr
+
+===== SLIDE 30 =====
+命名空间
+第 4 章  /  4.6 C++ 函数的进一步讨论
+[NOTES] 小函数：调用开销从哪里来
+普通调用可能涉及参数、返回地址和局部状态。
+频繁的小函数调用可能成为优化目标。
+
+输出：14
+实际开销由平台与优化决定；宏展开和内联都不是“必然更快”的保证。
+
+完整示例（C++11）：
+#include <iostream>
+int square(int x) { return x * x; }
+int main() {
+  int total = 0;
+  for (int i = 1; i <= 3; ++i)
+    total += square(i);
+  std::cout << total << '\n';
+}
+
+预期输出：
+14
+
+参考：https://eel.is/c++draft/expr.call
+参考：https://eel.is/c++draft/dcl.inline
+
+===== SLIDE 31 =====
+第 4 章  /  命名空间
+26 / 83
+命名空间：用限定名区分同名实体
+第 4 章  /  4.6 C++ 函数的进一步讨论
+不同命名空间可以各自定义同名变量和函数。
+A:: 与 B:: 明确名字属于哪个命名空间。
+#include <iostream>
+namespace A { int x = 1; int f() { return x; } }
+namespace B { int x = 0; int f() { return x; } }
+int main() {
+  std::cout << A::x << ' ' << B::x << '\n';
+  std::cout << A::f() << ' ' << B::f() << '\n';
+}
+输出：1 0；1 0
+命名空间解决名字冲突；它不会自动创建对象，也不等于一个源文件。
+[NOTES] 名空间：用限定名区分同名实体
+不同名空间可以各自定义同名变量和函数。
+A:: 与 B:: 明确名字属于哪个名空间。
+
+输出：1 0；1 0
+名空间解决名字冲突；它不会自动创建对象，也不等于一个源文件。
+
+完整示例（C++11）：
+#include <iostream>
+namespace A { int x = 1; int f() { return x; } }
+namespace B { int x = 0; int f() { return x; } }
+int main() {
+  std::cout << A::x << ' ' << B::x << '\n';
+  std::cout << A::f() << ' ' << B::f() << '\n';
+}
+
+预期输出：
+1 0
+1 0
+
+参考：https://eel.is/c++draft/namespace.def
+参考：https://eel.is/c++draft/namespace.qual
+
+===== SLIDE 32 =====
+第 4 章  /  命名空间
+27 / 83
+using namespace：允许省略限定名
+第 4 章  /  4.6 C++ 函数的进一步讨论
+using namespace 使该命名空间参与查找。
+导入范围越大，同名歧义的风险越高。
+#include <iostream>
+namespace A { int x = 1; int f() { return x; } }
+namespace B { int x = 0; int f() { return x; } }
+int main() {
+  using namespace A;
+  std::cout << x << ' ' << f() << '\n';
+  std::cout << B::x << ' ' << B::f() << '\n';
+}
+输出：1 1；0 0
+若同时导入 A 与 B，再直接使用 x 或 f()，会产生歧义；仍可用限定名消除。
+[NOTES] using namespace：允许省略限定名
+using namespace 使该名空间参与未限定查找。
+导入范围越大，同名歧义的风险越高。
+
+输出：1 1；0 0
+若同时导入 A 与 B，再直接使用 x 或 f()，会产生歧义；仍可用限定名消除。
+
+完整示例（C++11）：
+#include <iostream>
+namespace A { int x = 1; int f() { return x; } }
+namespace B { int x = 0; int f() { return x; } }
+int main() {
+  using namespace A;
+  std::cout << x << ' ' << f() << '\n';
+  std::cout << B::x << ' ' << B::f() << '\n';
+}
+
+预期输出：
+1 1
+0 0
+
+参考：https://eel.is/c++draft/namespace.udir
+
+===== SLIDE 33 =====
+第 4 章  /  命名空间
+28 / 83
+using 声明：只引入所需的名字
+第 4 章  /  4.6 C++ 函数的进一步讨论
+using A::f 只引入 f，而不引入 A 中全部名字。
+未引入的变量仍需用命名空间限定。
+#include <iostream>
+namespace A { int x = 1; int f() { return x; } }
+namespace B { int x = 0; int f() { return x; } }
+int main() {
+  using A::f;
+  std::cout << f() << ' ' << A::x << '\n';
+  std::cout << B::f() << ' ' << B::x << '\n';
+}
+输出：1 1；0 0
+标准库同理：可以使用 std::cout，或用 using std::cout 只引入 cout。
+[NOTES] using 声明：只引入所需的名字
+using A::f 只引入 f，而不引入 A 中全部名字。
+未引入的变量仍需用名空间限定。
+
+输出：1 1；0 0
+标准库同理：可以使用 std::cout，或用 using std::cout 只引入 cout。
+
+完整示例（C++11）：
+#include <iostream>
+namespace A { int x = 1; int f() { return x; } }
+namespace B { int x = 0; int f() { return x; } }
+int main() {
+  using A::f;
+  std::cout << f() << ' ' << A::x << '\n';
+  std::cout << B::f() << ' ' << B::x << '\n';
+}
+
+预期输出：
+1 1
+0 0
+
+参考：https://eel.is/c++draft/namespace.udecl
+
+===== SLIDE 34 =====
+第 4 章  /  命名空间
+29 / 83
+跨模块声明仍属于同一名空间
+第 4 章  /  4.6 C++ 函数的进一步讨论
+头文件中声明接口，源文件中提供定义。
+extern 声明变量存在，不在此处分配第二份对象。
+// a.h
+namespace A { extern int x; int f(); }
+
+// a.cpp：包含 a.h 后提供定义
+namespace A {
+  int x = 1;
+  int f() { return x; }
+}
+// main.cpp：包含 a.hpp 后，在 main 中：
+std::cout << A::x << ' ' << A::f() << '\n';
+输出：1 1
+同一个名空间可以在多个位置扩展；声明与定义必须一致。
+[NOTES] 跨模块声明仍属于同一名空间
+头文件中声明接口，源文件中提供定义。
+extern 声明变量存在，不在此处分配第二份对象。
+
+输出：1 1
+同一个名空间可以在多个位置扩展；声明与定义必须一致，且满足单一定义规则。
+
+完整示例（C++11）：
+#include <iostream>
+namespace A { extern int x; int f(); }
+namespace A { int x=1; int f(){return x;} }
+int main() {
+  std::cout << A::x << ' ' << A::f() << '\n';
+}
+
+预期输出：
+1 1
+
+参考：https://eel.is/c++draft/namespace.def
+参考：https://eel.is/c++draft/basic.def
+参考：https://eel.is/c++draft/basic.def.odr
+
+===== SLIDE 35 =====
+第 4 章  /  命名空间
+30 / 83
+匿名名空间：隐藏实现细节
+第 4 章  /  4.6 C++ 函数的进一步讨论
+匿名名空间中的名字具有内部链接。
+其他翻译单元不能用外部链接引用这些名字。
+#include <iostream>
+namespace {
+  int count = 0;
+  void tick() { ++count; }
+}
+
+int main() {
+  tick();
+  std::cout << count << '\n';
+}
+输出：1
+[NOTES] 匿名名空间：隐藏实现细节
+匿名名空间中的名字具有内部链接。
+其他翻译单元不能用外部链接引用这些名字。
+
+输出：1
+命名空间级 static 变量也可具有内部链接；匿名名空间还能容纳类型和辅助函数。
+
+完整示例（C++11）：
+#include <iostream>
+namespace {
+  int count = 0;
+  void tick() { ++count; }
+}
+int main() {
+  tick();
+  std::cout << count << '\n';
+}
+
+预期输出：
+1
+
+参考：https://eel.is/c++draft/namespace.unnamed
+参考：https://eel.is/c++draft/basic.link
+
+===== SLIDE 36 =====
+第 4 章  /  命名空间
+31 / 83
+局部 static：跨调用保留状态
+第 4 章  /  4.6 C++ 函数的进一步讨论
+局部 static 对象具有静态存储期。
+名字仍局限于所在作用域，值可跨调用保留。
+#include <iostream>
+int nextId() {
+  static int id = 0;
+  return ++id;
+}
+int main() {
+  std::cout << nextId() << ' ';
+  std::cout << nextId() << '\n';
+}
+输出：1 2
+static 不只有这一用途：它也用于命名空间级内部链接以及类的静态成员。
+[NOTES] 局部 static：跨调用保留状态
+局部 static 对象具有静态存储期。
+名字仍局限于所在作用域，值可跨调用保留。
+
+输出：1 2
+static 不只有这一用途：它也用于命名空间级内部链接以及类的静态成员。
+
+完整示例（C++11）：
+#include <iostream>
+int nextId() {
+  static int id = 0;
+  return ++id;
+}
+int main() {
+  std::cout << nextId() << ' ';
+  std::cout << nextId() << '\n';
+}
+
+预期输出：
+1 2
+
+参考：https://eel.is/c++draft/basic.stc.static
+参考：https://eel.is/c++draft/dcl.stc
+参考：https://eel.is/c++draft/class.static
+
+===== SLIDE 37 =====
+动态内存和生存期
+第 4 章  /  4.6 C++ 函数的进一步讨论
+[NOTES] 小函数：调用开销从哪里来
+普通调用可能涉及参数、返回地址和局部状态。
+频繁的小函数调用可能成为优化目标。
+
+输出：14
+实际开销由平台与优化决定；宏展开和内联都不是“必然更快”的保证。
+
+完整示例（C++11）：
+#include <iostream>
+int square(int x) { return x * x; }
+int main() {
+  int total = 0;
+  for (int i = 1; i <= 3; ++i)
+    total += square(i);
+  std::cout << total << '\n';
+}
+
+预期输出：
+14
+
+参考：https://eel.is/c++draft/expr.call
+参考：https://eel.is/c++draft/dcl.inline
+
+===== SLIDE 38 =====
+第 4 章  /  动态内存与生存期
+32 / 83
+new：按需创建一个动态对象
+第 4 章  /  4.6 C++ 函数的进一步讨论
+new 返回指向新对象的指针。
+指针变量有名字，动态对象通过指针间接访问。
+#include <iostream>
+int main() {
+  int* p = new int(7);
+  *p += 2;
+  std::cout << *p << '\n';
+  delete p;
+}
+输出：9
+这里 new int(7) 创建并初始化对象；一般的 new 分配失败时抛出 std::bad_alloc。
+[NOTES] new：按需创建一个动态对象
+new 返回指向新对象的指针。
+指针变量有名字，动态对象通过指针间接访问。
+
+输出：9
+这里 new int(7) 创建并初始化对象；一般的 new 分配失败时抛出 std::bad_alloc。
+
+完整示例（C++11）：
+#include <iostream>
+int main() {
+  int* p = new int(7);
+  *p += 2;
+  std::cout << *p << '\n';
+  delete p;
+}
+
+预期输出：
+9
+
+参考：https://eel.is/c++draft/expr.new
+参考：https://eel.is/c++draft/expr.delete
+
+===== SLIDE 39 =====
+第 4 章  /  动态内存与生存期
+33 / 83
+new初始化动态数组：下标与指针访问
+第 4 章  /  4.6 C++ 函数的进一步讨论
+new T[n] 创建连续的 n 个元素。
+p[i] 与 *(p+i) 访问同一个数组元素。
+#include <iostream>
+int main() {
+  int n = 3;
+  int* p = new int[n]{};
+  p[1] = 8;
+  std::cout << p[1] << ' ' << *(p + 1) << '\n';
+  delete[] p;
+}
+输出：8 8
+有效下标为 0 到 n-1；p+n 可作尾后指针，但不能解引用。数组必须用 delete[]。
+[NOTES] 动态数组：下标与指针访问
+new T[n] 创建连续的 n 个元素。
+p[i] 与 *(p+i) 访问同一个数组元素。
+
+输出：8 8
+有效下标为 0 到 n-1；p+n 可作尾后指针，但不能解引用。数组必须用 delete[]。
+
+完整示例（C++11）：
+#include <iostream>
+int main() {
+  int n = 3;
+  int* p = new int[n]{};
+  p[1] = 8;
+  std::cout << p[1] << ' ' << *(p + 1) << '\n';
+  delete[] p;
+}
+
+预期输出：
+8 8
+
+参考：https://eel.is/c++draft/expr.new
+参考：https://eel.is/c++draft/expr.sub
+参考：https://eel.is/c++draft/expr.add
+参考：https://eel.is/c++draft/expr.delete
+
+===== SLIDE 40 =====
+第 4 章  /  动态内存与生存期
+36 / 83
+new 的初始化：有无括号的区别
+第 4 章  /  4.6 C++ 函数的进一步讨论
+new int 不初始化其整数值，后续必须写入。
+new int() 与 new int[n]{} 在这里把整数置零。
+#include <iostream>
+int main() {
+  int* p = new int;
+  *p = 5;  // 写入
+  int* q = new int();
+  int* a = new int[2]{};
+  std::cout << *p << ' ' << *q << ' '
+            << a[1] << '\n';
+  delete p; delete q; delete[] a;
+}
+输出：5 0 0
+本页只讨论 int；类类型的 new T 通常还会调用构造函数，不能照搬整数结论。
+[NOTES] new 的初始化：有无括号的区别
+new int 不初始化其整数值，读取前必须写入。
+new int() 与 new int[n]{} 在这里把整数置零。
+
+输出：5 0 0
+本页只讨论 int；类类型的 new T 通常还会调用构造函数，不能照搬整数结论。
+
+完整示例（C++11）：
+#include <iostream>
+int main() {
+  int* p = new int;
+  *p = 5;  // 先写入，再读取
+  int* q = new int();
+  int* a = new int[2]{};
+  std::cout << *p << ' ' << *q << ' '
+            << a[1] << '\n';
+  delete p; delete q; delete[] a;
+}
+
+预期输出：
+5 0 0
+
+参考：https://eel.is/c++draft/expr.new
+参考：https://eel.is/c++draft/dcl.init
+
+===== SLIDE 41 =====
+第 4 章  /  动态内存与生存期
+36 / 83
+new 的初始化：括号初始化数组
+第 4 章  /  4.6 C++ 函数的进一步讨论
+new int 不初始化其整数值，后续必须写入。
+new int() 与 new int[n]{} 在这里把整数置零。
+#include <iostream>
+int main() {
+  int* p = new int;
+  *p = 5;  // 写入
+  int* q = new int(1);
+  int* a = new int[2]{3，4};
+  std::cout << *p << ' ' << *q << ' '
+            << a[1] << '\n';
+  delete p; delete q; delete[] a;
+}
+输出：1 3 4
+本页只讨论 int；类类型的 new T 通常还会调用构造函数，不能照搬整数结论。
+[NOTES] new 的初始化：有无括号的区别
+new int 不初始化其整数值，读取前必须写入。
+new int() 与 new int[n]{} 在这里把整数置零。
+
+输出：5 0 0
+本页只讨论 int；类类型的 new T 通常还会调用构造函数，不能照搬整数结论。
+
+完整示例（C++11）：
+#include <iostream>
+int main() {
+  int* p = new int;
+  *p = 5;  // 先写入，再读取
+  int* q = new int();
+  int* a = new int[2]{};
+  std::cout << *p << ' ' << *q << ' '
+            << a[1] << '\n';
+  delete p; delete q; delete[] a;
+}
+
+预期输出：
+5 0 0
+
+参考：https://eel.is/c++draft/expr.new
+参考：https://eel.is/c++draft/dcl.init
+
+===== SLIDE 42 =====
+第 4 章  /  动态内存与生存期
+34 / 83
+malloc（Memory Allocation）
+第 4 章  /  4.6 C++ 函数的进一步讨论
+malloc 分配指定字节数的存储。
+返回 void*；C++ 中转换后才能作为 int* 使用。
+#include <iostream>
+#include <cstdlib>
+int main() {
+  int* p = static_cast<int*>(std::malloc(sizeof(int)));
+  if (!p) return 1;
+  *p = 9;
+  std::cout << *p << '\n';
+  std::free(p);
+}
+输出：9
+malloc 不保证内容为 0，也不会调用类的构造函数；分配失败返回空指针。
+[NOTES] malloc：分配存储，显式写入初值
+malloc 分配指定字节数的存储。
+返回 void*；C++ 中转换后才能作为 int* 使用。
+
+输出：9
+malloc 不保证内容为 0，也不会调用类的构造函数；分配失败返回空指针。
+
+完整示例（C++11）：
+#include <iostream>
+#include <cstdlib>
+int main() {
+  int* p = static_cast<int*>(std::malloc(sizeof(int)));
+  if (!p) return 1;
+  *p = 9;
+  std::cout << *p << '\n';
+  std::free(p);
+}
+
+预期输出：
+9
+
+参考：https://eel.is/c++draft/c.malloc
+参考：https://eel.is/c++draft/conv.ptr
+
+===== SLIDE 43 =====
+第 4 章  /  动态内存与生存期
+35 / 83
+calloc（Contiguous Allocation）
+第 4 章  /  4.6 C++ 函数的进一步讨论
+calloc 接收元素数量与每个元素的字节数。
+对这里的 int 数组，清零后每个元素都是 0。
+#include <iostream>
+#include <cstdlib>
+int main() {
+  int n = 3;
+  int* p = static_cast<int*>(
+      std::calloc(n, sizeof(int)));
+  if (!p) return 1;
+  std::cout << p[0] << ' ' << p[2] << '\n';
+  std::free(p);
+}
+输出：0 0
+[NOTES] calloc：将分配的字节清零
+calloc 接收元素数量与每个元素的字节数。
+对这里的 int 数组，清零后每个元素都是 0。
+
+输出：0 0
+malloc(n*sizeof(int)) 不清零；calloc 也不会调用类构造函数，不可与 new[] 等同。
+
+完整示例（C++11）：
+#include <iostream>
+#include <cstdlib>
+int main() {
+  int n = 3;
+  int* p = static_cast<int*>(
+      std::calloc(n, sizeof(int)));
+  if (!p) return 1;
+  std::cout << p[0] << ' ' << p[2] << '\n';
+  std::free(p);
+}
+
+预期输出：
+0 0
+
+参考：https://eel.is/c++draft/c.malloc
+
+===== SLIDE 44 =====
+第 4 章  /  动态内存与生存期
+35 / 83
+malloc 与 calloc区别
+第 4 章  /  4.6 C++ 函数的进一步讨论
+malloc：传入总字节数，不初始化内存内容。
+calloc：分别传入元素数量和每个元素的字节数，并将所有字节清零。
+输出：0 0
+需要的空间 | malloc 写法 | calloc 写法
+1 个整数 | malloc(sizeof(int)) | calloc(1, sizeof(int))
+3 个整数 | malloc(3 * sizeof(int)) | calloc(3, sizeof(int))
+[NOTES] calloc：将分配的字节清零
+calloc 接收元素数量与每个元素的字节数。
+对这里的 int 数组，清零后每个元素都是 0。
+
+输出：0 0
+malloc(n*sizeof(int)) 不清零；calloc 也不会调用类构造函数，不可与 new[] 等同。
+
+完整示例（C++11）：
+#include <iostream>
+#include <cstdlib>
+int main() {
+  int n = 3;
+  int* p = static_cast<int*>(
+      std::calloc(n, sizeof(int)));
+  if (!p) return 1;
+  std::cout << p[0] << ' ' << p[2] << '\n';
+  std::free(p);
+}
+
+预期输出：
+0 0
+
+参考：https://eel.is/c++draft/c.malloc
+
+===== SLIDE 45 =====
+第 4 章  /  动态内存与生存期
+37 / 83
+生存期：离开作用域不等于释放动态对象
+第 4 章  /  4.6 C++ 函数的进一步讨论
+动态对象可在创建它的局部作用域结束后继续存在。
+释放后不得再访问对象；未使用delete就重置指针会造成内存泄漏。
+#include <iostream>
+int main() {
+  int* p = nullptr;
+  { 
+  p = new int(7); 
+  }
+  std::cout << *p << '\n';
+  delete p;//假设没有这一句
+//没有被释放的内存一直被占用，后续new或者alloc无法分配到此处
+  p = nullptr;
+  
+}
+输出：7
+配对规则：new/delete；new[]/delete[]；malloc 或 calloc/free，不能混配。
+[NOTES] 生存期：离开作用域不等于释放动态对象
+动态对象可在创建它的局部作用域结束后继续存在。
+释放后不得再访问对象；丢失拥有者会造成泄漏。
+
+输出：7
+配对规则：new/delete；new[]/delete[]；malloc 或 calloc/free，不能混配。
+
+完整示例（C++11）：
+#include <iostream>
+int main() {
+  int* p = nullptr;
+  { p = new int(7); }
+  std::cout << *p << '\n';
+  delete p;
+  p = nullptr;
+  // 不再解引用 p，也不能重复释放原对象
+}
+
+预期输出：
+7
+
+参考：https://eel.is/c++draft/basic.life
+参考：https://eel.is/c++draft/expr.delete
+参考：https://eel.is/c++draft/c.malloc

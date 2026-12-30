@@ -1,0 +1,6 @@
+node_modules/
+research/.npm-cache/
+research/extracted/
+*.log
+.DS_Store
+__pycache__/

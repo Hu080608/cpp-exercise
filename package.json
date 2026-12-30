@@ -1,0 +1,22 @@
+{
+  "name": "cpp-exam-workbench",
+  "version": "1.0.0",
+  "private": true,
+  "description": "码上过 · 程序设计期末考试复习工作台 — 带浏览器内 C++ 判题的静态刷题站",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:vendor": "node src/vendor/build.mjs",
+    "check": "node scripts/validate.mjs",
+    "test:bank": "node scripts/test-bank.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test:smoke": "python scripts/smoke_browser.py",
+    "test:code": "python scripts/smoke_code.py"
+  },
+  "dependencies": {
+    "JSCPP": "^2.0.9"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
