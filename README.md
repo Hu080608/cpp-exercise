@@ -418,6 +418,17 @@ git push -u origin main
 
 ### 验收记录
 
+**综合考核集成上线验收：2026-12-30 16:33（UTC+8）· 已通过**
+
+- **本次发布**：在原有「码上过」上新增综合考核视图，提交 `3bdb7ca7af6f22eb2fe24abd87e9da2ab61cf34a` 已推送 `origin/main`；GitHub Pages 对该提交的构建状态为 `built`（UTC 08:32:43）。原复习题库入口 <https://hu080608.github.io/cpp-exercise/> 保持可用，综合考核直达 <https://hu080608.github.io/cpp-exercise/#assessment>。
+- **集成范围**：侧栏和首页 Hero 增加综合考核入口，原总览 / 题库 / 错题本 / 知识清单四视图保留。考核视图含 11 个原文分区、46 个知识落点（核心必用 28 / 支撑性使用 14 / 延伸挑战 4）、5 个里程碑（建议 280 分钟）、D1–D7 交付物、T01–T10 自测矩阵、R1–R7 共 21 档的量规自评。原文逐章切换；矩阵支持关键词、角色筛选并回链题库；路线 / 交付 / 自测可逐项勾选，量规可逐维选择；状态以独立的 `cpp-exam-assessment-v1` 保存在本机。
+- **本地回归（最终构建后）**：`npm run build`、`npm run check`、`npm run test:assessment`、`npm run test:bank` 均通过；原 46 个知识点（重点 29 / 基础 17）、132 题（填空 51 / 单选 63 / 多选 5 / 代码 13）和 13 道代码参考解 57 个测试点无回退。浏览器脚本完成 13 组断言：入口、总览、11 章原文、旧路由、矩阵筛选与空态、里程碑、交付物、自测清单、量规改分、刷新持久化、深浅主题、重置隔离、390×844 移动布局。
+- **线上实机验收**：设置 `SITE_BASE=https://hu080608.github.io/cpp-exercise/` 后，用无头 Chromium 对 GitHub Pages 实际地址重跑全部 13 组 UI 断言并通过；考核入口出现在侧栏与首页 Hero，11 个分区切换正常，无 HTTP 4xx/5xx、失败请求、控制台错误或页面异常。移动端 11 个分区均无页面级横向溢出，侧栏抽屉可打开 / Esc 收起，宽表格与代码块在自身容器内滚动。
+- **线上资源**：`index.html`、`assessment.css`（53,530 字符）、`assessment-ui.js`（34,034 字符）、`data/assessment.js`（85,354 字符）、`assets/assessment-plan.md` 与考核截图均从仓库子路径返回 `HTTP 200`；入口带考核标识，关键样式 / 交互 / 数据包含预期内容。新资源全部以相对路径加载，不依赖服务器 rewrite。
+- **交互与保存实测**：角色筛选计数为 28 / 14 / 4 / 46，「继承」检索命中 1 项；勾选 M1、D1、T01 后进度实时变化；R1 从「优秀」改为「合格」时自评从 10 分改为 8 分。刷新后勾选、档位、总览进度条及侧栏完成率（4/29 ≈ 14%）保留；重置刷题记录后，考核勾选与自评完整保留。
+- **界面快照**：`docs/assets/assessment-overview.png`、`assessment-matrix.png`、`assessment-milestones.png`、`assessment-rubric.png`、`assessment-dark.png` 及 `assessment-mobile*.png` 为真实浏览器截图（1440×1000 与 390×844）；深浅主题共用现有设计变量，粘性标签导航在长页面中保持可用。
+- **重复验收**：`npm run build && npm run check && npm run test:bank && npm run test:assessment`；另开终端 `npm run serve` 后在 http://127.0.0.1:8080/ 执行 `npm run test:assessment:ui`。该 UI 脚本是可选开发验收，需 Playwright 与 Chromium（不在运行依赖内）；线上复核时设置 `SITE_BASE` 即可。
+
 **线上部署与最终验收：2026-12-30 15:28（UTC+8）· 已通过**
 
 - **发布**：仓库 <https://github.com/Hu080608/cpp-exercise> 的 `main` 分支 `/docs` 目录（Deploy from a branch），GitHub Pages API 状态 `built`；已发布提交 `6befcd011f85f5767f99868a5c288db4be08ce60`。线上入口为 <https://hu080608.github.io/cpp-exercise/>，主文档 `HTTP 200`，标题「码上过 · 程序设计期末复习工作台」。
