@@ -18,7 +18,7 @@
   const THEME_KEY = 'cpp-exam-theme';
   const PAGE_SIZE = 6;
   const TIME_LIMIT_MS = 1200;
-  const VIEW_NAMES = { dashboard: '复习总览', bank: '题库演练', mistakes: '错题本', knowledge: '知识点清单' };
+  const VIEW_NAMES = { dashboard: '复习总览', bank: '题库演练', mistakes: '错题本', knowledge: '知识点清单', assessment: '综合考核' };
   const TYPE_LABEL = { fill: '填空', single: '单选', multi: '多选', code: '代码' };
   const TYPE_SHORT = { fill: '填', single: '单', multi: '多', code: '码' };
   const STATUS_LABEL = { AC: '通过', WA: '答案错误', TLE: '运行超时', RE: '运行错误', CE: '编译错误' };
@@ -41,7 +41,8 @@
     play: '<path d="m8 5 11 7-11 7V5z"/>',
     send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    lock: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'
+    lock: '<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+    capstone: '<path d="M5 4h14v16H5z"/><path d="M9 8h6M9 12h6M9 16h4"/>'
   };
   const icon = (name, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 
@@ -225,11 +226,16 @@
   function renderSidebar() {
     const stats = getStats();
     const pct = Math.round((stats.answered / stats.total) * 100);
+    const assessment = window.AssessmentUI && typeof window.AssessmentUI.getProgress === 'function' ? window.AssessmentUI.getProgress() : null;
+    const assessmentDone = assessment ? assessment.deliverables + assessment.milestones + assessment.tests + assessment.rated : 0;
+    const assessmentTotal = assessment ? assessment.totalDeliverables + assessment.totalMilestones + assessment.totalTests + assessment.totalRubric : 0;
+    const assessmentBadge = assessment ? (assessmentDone ? `${Math.round((assessmentDone / assessmentTotal) * 100)}%` : 'NEW') : 'NEW';
     const items = [
       { id: 'dashboard', href: '#dashboard', label: '复习总览', icon: 'grid', count: null },
       { id: 'bank', href: '#bank', label: '题库演练', icon: 'list', count: questions.length },
       { id: 'mistakes', href: '#mistakes', label: '错题本', icon: 'mistakes', count: stats.wrong, hot: stats.wrong > 0 },
-      { id: 'knowledge', href: '#knowledge', label: '知识点清单', icon: 'book', count: knowledge.length }
+      { id: 'knowledge', href: '#knowledge', label: '知识点清单', icon: 'book', count: knowledge.length },
+      { id: 'assessment', href: '#assessment', label: '综合考核', icon: 'capstone', count: assessmentBadge, hot: assessmentDone === 0 }
     ];
     document.getElementById('sidebar').innerHTML = `
       <a class="brand" href="#dashboard" aria-label="码上过 首页">
@@ -244,7 +250,7 @@
         <div class="sidebar-card-head"><span>本轮复习进度</span><strong>${pct}%</strong></div>
         <div class="sidebar-bar" role="progressbar" aria-label="已作答进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
         <p>已作答 <strong>${stats.answered} / ${stats.total}</strong> 题，已答对 <strong>${stats.correct}</strong> 题。错题会留给下一轮的自己。</p>
-        <button type="button" class="sidebar-reset" data-action="reset-progress">${icon('reset', 13)} 重置学习记录</button>
+        <button type="button" class="sidebar-reset" data-action="reset-progress">${icon('reset', 13)} 重置刷题记录</button>
       </div>
       <div class="sidebar-foot"><span>JSCPP · LOCAL ONLY</span><span>V1.0</span></div>`;
   }
@@ -283,9 +289,9 @@
     document.getElementById('modal-root').innerHTML = `
       <div class="modal-backdrop" data-action="modal-backdrop">
         <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-          <div class="modal-kicker">RESET / 重新开始</div>
-          <h2 class="modal-title" id="modal-title">清空这一轮的学习记录？</h2>
-          <p class="modal-text">已答题结果、错题本和保存的代码草稿都会被清空，且无法恢复。题库、主题设置不会受影响。</p>
+          <div class="modal-kicker">RESET / 重新刷题</div>
+          <h2 class="modal-title" id="modal-title">清空题库的作答记录？</h2>
+          <p class="modal-text">已答题结果、错题本和保存的代码草稿都会被清空，且无法恢复。综合考核的勾选与自评、题库和主题设置不会受影响。</p>
           <div class="modal-actions">
             <button type="button" class="btn btn-soft btn-sm" data-action="cancel-reset">保留记录</button>
             <button type="button" class="btn btn-danger btn-sm" data-action="confirm-reset">确认清空</button>
@@ -317,6 +323,10 @@
     if (view === 'bank') { renderBank(); return; }
     if (view === 'mistakes') { renderMistakes(); return; }
     if (view === 'knowledge') { renderKnowledge(); return; }
+    if (view === 'assessment' && window.AssessmentUI && typeof window.AssessmentUI.render === 'function') {
+      window.AssessmentUI.render(main);
+      return;
+    }
     renderDashboard();
   }
 
@@ -354,6 +364,7 @@
           <p class="hero-lead">从进制补码到继承构造顺序，用 <strong>${knowledge.length} 个知识点</strong>、<strong>${questions.length} 道题</strong>和一个真正能运行 C++ 的浏览器沙箱，把「我看懂了」变成「我做对了」。</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#bank">开始刷题 ${icon('arrow', 16)}</a>
+            <a class="btn btn-ghost" href="#assessment">综合考核 ${icon('arrow', 15)}</a>
             <a class="btn btn-ghost" href="#knowledge">查看知识清单</a>
           </div>
           <div class="hero-proof">
@@ -1172,6 +1183,8 @@
       if (gutter && gutter.scrollTop !== editor.scrollTop) gutter.scrollTop = editor.scrollTop;
     });
   }, true);
+
+  window.addEventListener('cpp-assessment-change', () => renderSidebar());
 
   window.addEventListener('hashchange', () => {
     parseLocation();

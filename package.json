@@ -2,13 +2,16 @@
   "name": "cpp-exam-workbench",
   "version": "1.0.0",
   "private": true,
-  "description": "码上过 · 程序设计期末考试复习工作台 — 带浏览器内 C++ 判题的静态刷题站",
+  "description": "码上过 · 程序设计期末复习工作台 — 带浏览器内 C++ 判题与 MakerDesk 综合考核的静态复习站",
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/assessment.mjs && node scripts/build.mjs",
+    "build:assessment": "node scripts/assessment.mjs",
     "build:vendor": "node src/vendor/build.mjs",
     "check": "node scripts/validate.mjs",
     "test:bank": "node scripts/test-bank.mjs",
+    "test:assessment": "node scripts/test-assessment.mjs",
+    "test:assessment:ui": "node scripts/test-assessment-browser.mjs",
     "serve": "node scripts/serve.mjs",
     "test:smoke": "python scripts/smoke_browser.py",
     "test:code": "python scripts/smoke_code.py"
