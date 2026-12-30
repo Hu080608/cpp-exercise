@@ -498,6 +498,17 @@ git push -u origin main
 
 ### 验收记录
 
+**在线模拟考核上线验收：2026-12-30 17:27（UTC+8）· 已通过**
+
+- **本次发布**：`a407c871371ee9a0c84427beeacc862a5848148b` 已推送 `origin/main`；GitHub Pages 对该提交的构建状态为 `built`（UTC 09:26:02）。原复习页与综合考核保持可用；在线考核直达 <https://hu080608.github.io/cpp-exercise/#assessment?tab=exam>，也可从 <https://hu080608.github.io/cpp-exercise/#assessment> 的「进入在线考核」进入。
+- **全流程已可交付**：考核入口、90 分钟倒计时、25 题答题卡与标记待查、填空题 / 单选 / 多选作答、自动保存与刷新续答、3 道 C++ 编辑器、公开样例自测、整卷提交、Worker 判题、总分 / 分模块得分 / 历史成绩、逐题作答对照与解析、错题自动展开、再考一次，全部在网页内完成。`#assessment?tab=exam` 是「码上过」原有单页应用的一部分，不跳转第三方 OJ，不需要后端或登录。
+- **本地最终回归**：最终构建后 `npm.cmd run build`、`npm.cmd run check`、`npm.cmd run test:exam`、`npm.cmd run test:assessment`、`npm.cmd run test:bank` 全部通过。原 46 个知识点（重点 29 / 基础 17）、132 题（填空 51 / 单选 63 / 多选 5 / 代码 13）与 13 道代码参考解 57/57 测试点无回退；在线卷为 25 题 / 100 分 / 5 个必修模块 / 90 分钟（填空 8、单选 9、多选 5、代码 3），46/46 知识点全覆盖，3 道编程题参考解各 4/4 测试点通过。
+- **线上真实浏览器验收**：对实际 GitHub Pages 地址设置 `SITE_BASE=https://hu080608.github.io/cpp-exercise/`，用无头 Chromium 1440×1000 与 390×844 走完全部 18 项断言并通过。全对答卷客观题全对、3 道 C++ 共 12/12 隐藏测试点 AC、总分 100（优秀）；混合答卷得 10 分（客观题按空给分、代码按测试组给分，未答 / 错答 / 代码 WA / TLE 结算正确）；倒计时归零自动交卷；刷新后答案、当前题、标记与剩余时间保留；再考后清空本轮作答并重新开始计时；错题默认展开，参考答案与解析可查。
+- **判题结果与限制**：线上真实自测出现 AC、WA、CE、TLE、RE 并显示解释器错误或差异提示；TLE 由 Worker 与看门狗终止，不冻结页面。实际耗时以毫秒显示；内存栏由浏览器可选的 `performance.memory` 提供，本次无头 Chromium Worker 未暴露该 API，故页面如实显示「N/A / 未暴露」，不伪造读数，并在线考核规则中说明 JSCPP 是 C++ 解释器、非完整 g++、无硬性内存上限，建议使用题面描述的语法子集。参考解已避开 `std::` 限定，使用 `using namespace std;`。
+- **线上资源与控制台**：页面及全部相对路径资源通过 `https://hu080608.github.io/cpp-exercise/` 子路径返回 HTTP 200（`index.html` 1,734 B、`assessment-exam.js` 58,856 B、`assessment-exam.css` 56,052 B、`data/exam.js` 39,690 B、`assessment-exam-entry.png` 223,345 B）。桌面、移动端、浅色、深色及自动交卷路径均无 HTTP 4xx/5xx、失败请求、控制台错误或页面异常；390×844 下首页 / 填空题 / 编程题无页面级横向溢出，答题卡 25 题完整，编辑器在自身区域滚动。
+- **界面快照**：`docs/assets/exam-landing.png`、`exam-landing-dark.png`、`exam-running-fill.png`、`exam-running-code.png`、`exam-code-selftest.png`、`exam-result.png`、`exam-result-dark.png`、`exam-review-correct.png`、`exam-review-wrong.png`、`exam-mobile-landing.png`、`exam-mobile-fill.png`、`exam-mobile-code.png` 及 `assessment-exam-entry.png` 均为真实浏览器截图；在线验收后保存的截图与本地最终版一致。
+- **重复验收**：服务端与数据检查运行 `npm.cmd run build && npm.cmd run check && npm.cmd run test:exam && npm.cmd run test:assessment && npm.cmd run test:bank`；浏览器验收先启动 `npm.cmd run serve`，另开终端安装可选 Playwright 后运行 `npm.cmd run test:exam:ui`（或直接将 `SITE_BASE` 指向线上地址）。设置 `PLAYWRIGHT_CORE` 与 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 可复用本机已有 Playwright 和 Chromium。
+
 **综合考核集成上线验收：2026-12-30 16:33（UTC+8）· 已通过**
 
 - **本次发布**：在原有「码上过」上新增综合考核视图，提交 `3bdb7ca7af6f22eb2fe24abd87e9da2ab61cf34a` 已推送 `origin/main`；GitHub Pages 对该提交的构建状态为 `built`（UTC 08:32:43）。原复习题库入口 <https://hu080608.github.io/cpp-exercise/> 保持可用，综合考核直达 <https://hu080608.github.io/cpp-exercise/#assessment>。
