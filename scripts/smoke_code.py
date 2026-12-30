@@ -103,8 +103,16 @@ def run_outcomes(p):
             assert page.locator(f"#result-{qid} .error-text").count() > 0, f"{expected} should show an error message"
         if expected == "WA":
             assert "实际输出" in panel or "测试点" in panel
+    # TLE 终止其 Worker 后，同一题应能重新启动 Worker 并正常判对。
+    reference = page.evaluate("window.COURSE_DATA.questions.find(q => q.id === 'q120').reference")
+    set_code(page, qid, reference)
+    page.locator(f'button[data-action="run-code"][data-mode="submit"][data-qid="{qid}"]').click()
+    page.locator("#result-q120 .verdict-stamp.ok").wait_for(state="visible", timeout=30000)
+    recovered = page.locator("#result-q120 .verdict-summary").inner_text().replace("\n", " | ")
+    assert "AC" in recovered, f"q120 did not recover after TLE: {recovered}"
+    log("TLE 后恢复：重建 Worker 并重新提交参考解得到 AC | " + recovered[:160])
     assert not console_errors and not page_errors and not failed, (console_errors[:5], page_errors[:5], failed[:5])
-    log("判题边界通过：WA / CE / RE / TLE 均真实返回；无控制台/页面错误")
+    log("判题边界通过：WA / CE / RE / TLE 均真实返回，TLE 后可恢复 AC；无控制台/页面错误")
     browser.close()
 
 

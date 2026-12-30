@@ -358,7 +358,18 @@ git push -u origin main
 
 ### 验收记录
 
-> 待填写：部署与验收完成后，由发布者补充最终记录。
+**线上部署与最终验收：2026-12-30 15:28（UTC+8）· 已通过**
+
+- **发布**：仓库 <https://github.com/Hu080608/cpp-exercise> 的 `main` 分支 `/docs` 目录（Deploy from a branch），GitHub Pages API 状态 `built`；已发布提交 `6befcd011f85f5767f99868a5c288db4be08ce60`。线上入口为 <https://hu080608.github.io/cpp-exercise/>，主文档 `HTTP 200`，标题「码上过 · 程序设计期末复习工作台」。
+- **内容覆盖**：`npm run check` 通过——7 章、46 个知识点（重点 29 / 基础 17），132 题（填空 51 / 单选 63 / 多选 5 / 代码 13）；29 个重点逐点 ≥3 题，17 个基础逐点 ≥1 题，46/46 有题号映射。详见上方覆盖表。
+- **参考解**：`npm run test:bank` 在 Node + JSCPP 中运行 13 道代码题的参考解答，57/57 个测试点通过；每题均有题面、I/O 说明、样例、参考答案、解析和隐藏测试点。
+- **线上三类题互动**：对 GitHub Pages 子路径运行真实 Chromium（Playwright 缓存的 Chromium 1248，1440×1000）——填空 `q001` 错答→错题记录/解析→重做正确（含空白规范化）；单选 `q002` 点击判分与解析；多选 `q115` 少选判错，补齐后判对；搜索「指针」返回 28 道题，题型/章节/状态筛选、URL 状态、错题本、知识点清单 46 卡/7 章/132 题号、浅色→深色主题均通过。仪表板显示 `2 / 67% / 1`（已答/正确率/待订正），刷新后 `localStorage` 数据仍在。
+- **线上真实判题**：同一线上地址逐题填入参考解，通过页面「提交判题」在浏览器 Worker 中执行，`q120`–`q132` 共 13 题、57 个测试点全部 AC；页面逐点显示耗时，单题总耗时约 18–30 ms，刷新后仪表板「代码题答对」为 13。不是预先放好的结果，测试实际加载了线上 `sandbox-worker.js` 与 `jscpp.bundle.js`。
+- **线上判题边界**：对 `q120` 分别提交错解、语法错误、`return 1` 抛出运行错误和 `while (true) {}` 死循环，页面分别真实返回 **WA**（通过 1/5 点、样例差异与正确输出 15 对照）、**CE**（编译错误）、**RE**（运行错误）和 **TLE**（约 6013 ms；5 个测试点的总预算 6 s，单点约 1.2 s 后终止），且都有错误提示或判题摘要。Worker 可被终止并重建，之后继续判题。
+- **沙箱能力边界**：JSCPP 是 JavaScript 中的 C++ 解释器，支持本课程范围内的基本 C++ 语法/标准库；不覆盖完整 GCC 扩展、链接、复杂模板/STL 等，不能编译为原生机器码，也不应提交恶意或超大规模代码。运行时限由 Worker 终止机制保障；**内存**仅在 Worker 暴露 `performance.memory` 时显示 JS 堆增量，本次实测 Chromium Worker 不提供该 API，因此界面在内存栏诚实显示「—（此浏览器未提供）」并在沙箱说明中注明，不伪造数值，也没有硬性内存上限。详见上文「判题与安全」。
+- **线上网络与控制台**：在仓库子路径首页及全套交互中，真实浏览器未出现 HTTP 4xx/5xx、失败请求、页面 JS 异常或 `console.error`。主文档与关键静态资源均为 `HTTP 200`：`index.html` 1370 B、`styles.css` 55,575 B、`app.js` 70,413 B、`data/bank.js` 99,610 B、`vendor/jscpp.bundle.js` 401,637 B、`sandbox-worker.js` 4,165 B、`assets/favicon.svg` 354 B（GitHub Pages 返回的压缩传输前大小）。
+- **手机端（本地同构建）**：`python scripts/smoke_browser.py mobile` 通过 390×844 实机视口：首页无横向溢出（页面 `scrollWidth` 溢出 0 px），菜单按钮打开侧边抽屉、点击导航后抽屉关闭，题库和代码题正常渲染，代码编辑区在自身容器内横向滚动；预览见 `docs/assets/mobile.png`、`mobile-menu.png`、`mobile-code.png`。
+- **可重复验收**：`npm run build && npm run check && npm run test:bank`，然后 `npm run serve`，另开终端 `python scripts/smoke_browser.py && python scripts/smoke_code.py && python scripts/smoke_code.py outcomes`（本地）；设置 `SITE_BASE=https://hu080608.github.io/cpp-exercise/` 后可对线上重复前两条浏览器验收脚本。
 
 ## 许可与致谢
 
