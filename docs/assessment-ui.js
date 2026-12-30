@@ -12,6 +12,7 @@
   // Metadata & helpers
   // ---------------------------------------------------------------------------
   const TABS = [
+    { id: 'exam', label: '在线考核', short: '在线考核', icon: '试' },
     { id: 'overview', label: '总览', short: '总览', icon: '01' },
     { id: 'goals', label: '考察目标', short: '考察目标', icon: '02' },
     { id: 'matrix', label: '知识矩阵', short: '知识矩阵', icon: '03' },
@@ -27,6 +28,7 @@
   const TAB_BY_ID = new Map(TABS.map((t) => [t.id, t]));
   const SECTION_BY_ID = new Map((D?.sections || []).map((s) => [s.id, s]));
   const DESC = {
+    exam: '90 分钟闭卷模拟：25 道题、100 分。作答即保存，交卷自动判分，逐题查看解析。',
     overview: '考核全貌、当前进度与开始方式。先知道要交付什么，再决定今天先做什么。',
     goals: '不只考“会不会写”，更考“为什么这样写、能否迁移、能否讲清楚”。',
     matrix: '46 个知识点逐个落到考核任务里。可以按角色筛选，也可以直接回题库复习对应的点。',
@@ -166,7 +168,8 @@
           <span><b>满分</b> ${s.rubricWeight} 分 · ${s.rubricDimensions} 个量规维度</span>
         </div>
         <div class="as-hero-actions">
-          <a class="btn btn-primary" href="#assessment?tab=brief">打开任务书 ${icon('arrow')}</a>
+          <a class="btn btn-primary" href="#assessment?tab=exam">进入在线考核 ${icon('arrow')}</a>
+          <a class="btn btn-ghost" href="#assessment?tab=brief">打开任务书</a>
           <a class="btn btn-ghost" href="#assessment?tab=milestones">看七日路线</a>
         </div>
       </div>
@@ -198,6 +201,30 @@
         ${TABS.map((t) => `<a class="as-tab ${t.id === activeId ? 'is-active' : ''}" href="#assessment?tab=${t.id}" ${t.id === activeId ? 'aria-current="page"' : ''}><span class="as-tab-num">${t.icon}</span>${t.label}</a>`).join('')}
       </div>
     </nav>`;
+  }
+
+  function examEntryHtml() {
+    const summary = window.AssessmentExamUI && typeof window.AssessmentExamUI.getSummary === 'function'
+      ? window.AssessmentExamUI.getSummary()
+      : { status: 'idle' };
+    let statusText = '25 道题 · 100 分 · 90 分钟 · 交卷即出成绩与逐题解析';
+    let cta = '进入在线考核';
+    if (summary.status === 'in_progress') {
+      statusText = `本场进行中 · 已作答 ${summary.answered} / ${summary.total} · 倒计时仍在继续`;
+      cta = '继续作答';
+    } else if (summary.status === 'graded') {
+      statusText = `本场已完成 · 得分 ${summary.score} / 100 · 可回看解析与再考`;
+      cta = '查看成绩与解析';
+    }
+    return `<section class="as-exam-entry panel" aria-label="在线模拟考核入口">
+      <div class="as-exam-entry-copy">
+        <div class="as-kicker">ONLINE ASSESSMENT / 在线模拟考核</div>
+        <h3>把方案，变成一场可判分的自测。</h3>
+        <p>${esc(statusText)}</p>
+      </div>
+      <div class="as-exam-entry-tags" aria-hidden="true"><span>填空</span><span>单选</span><span>多选</span><span>C++ 判题</span></div>
+      <a class="btn btn-primary" href="#assessment?tab=exam">${cta} ${icon('arrow')}</a>
+    </section>`;
   }
 
   function tabFoot(tab) {
@@ -237,6 +264,7 @@
       { key: 'rubric', label: '量规自评', href: 'rubric', value: `${p.rated} / ${p.totalRubric} 维`, pct: pct(p.rated, p.totalRubric), hint: '选出每一维当前档位' }
     ];
     return `<div class="as-view as-overview">
+      ${examEntryHtml()}
       <div class="as-preamble panel">${D.preambleHtml}</div>
       <div class="as-kpis">
         <div class="as-kpi"><span class="as-kpi-label">KNOWLEDGE MAP</span><strong>${s.knowledge}<small>个</small></strong><span>知识点全部落位</span><em>${s.roles.core} 核心必用 · ${s.roles.support} 支撑 · ${s.roles.challenge} 挑战</em></div>
@@ -485,8 +513,15 @@
     const raw = (location.hash || '').replace(/^#\/?/, '').split('?').slice(1).join('?');
     const params = new URLSearchParams(raw);
     let tab = params.get('tab') || 'overview';
-    if (!TAB_BY_ID.has(tab) || !SECTION_BY_ID.has(tab)) tab = 'overview';
+    if (!TAB_BY_ID.has(tab) || (tab !== 'exam' && !SECTION_BY_ID.has(tab))) tab = 'overview';
     currentTab = tab;
+    if (tab === 'exam') {
+      main.innerHTML = `<div class="assessment-app" data-assessment-tab="exam">${tabsHtml('exam')}<div id="assessment-exam-app" class="ax-mount"><div class="ax-loading">正在准备考核…</div></div></div>`;
+      if (window.AssessmentExamUI && typeof window.AssessmentExamUI.mount === 'function') window.AssessmentExamUI.mount(document.getElementById('assessment-exam-app'));
+      else document.getElementById('assessment-exam-app').innerHTML = '<div class="ax-alert is-error">在线考核数据或脚本未加载，请刷新页面后再试。</div>';
+      return;
+    }
+    if (window.AssessmentExamUI && typeof window.AssessmentExamUI.unmount === 'function') window.AssessmentExamUI.unmount();
     const sec = SECTION_BY_ID.get(tab);
     let body;
     if (tab === 'overview') body = overviewHtml();

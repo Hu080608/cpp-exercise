@@ -226,16 +226,21 @@
   function renderSidebar() {
     const stats = getStats();
     const pct = Math.round((stats.answered / stats.total) * 100);
-    const assessment = window.AssessmentUI && typeof window.AssessmentUI.getProgress === 'function' ? window.AssessmentUI.getProgress() : null;
-    const assessmentDone = assessment ? assessment.deliverables + assessment.milestones + assessment.tests + assessment.rated : 0;
-    const assessmentTotal = assessment ? assessment.totalDeliverables + assessment.totalMilestones + assessment.totalTests + assessment.totalRubric : 0;
-    const assessmentBadge = assessment ? (assessmentDone ? `${Math.round((assessmentDone / assessmentTotal) * 100)}%` : 'NEW') : 'NEW';
+    const examSummary = window.AssessmentExamUI && typeof window.AssessmentExamUI.getSummary === 'function' ? window.AssessmentExamUI.getSummary() : null;
+    let assessmentBadge = 'NEW';
+    let assessmentHot = true;
+    if (examSummary && examSummary.status === 'in_progress') {
+      assessmentBadge = `${examSummary.answered}/${examSummary.total}`;
+    } else if (examSummary && examSummary.status === 'graded') {
+      assessmentBadge = `${Math.round(examSummary.score * 10) / 10}分`;
+      assessmentHot = false;
+    }
     const items = [
       { id: 'dashboard', href: '#dashboard', label: '复习总览', icon: 'grid', count: null },
       { id: 'bank', href: '#bank', label: '题库演练', icon: 'list', count: questions.length },
       { id: 'mistakes', href: '#mistakes', label: '错题本', icon: 'mistakes', count: stats.wrong, hot: stats.wrong > 0 },
       { id: 'knowledge', href: '#knowledge', label: '知识点清单', icon: 'book', count: knowledge.length },
-      { id: 'assessment', href: '#assessment', label: '综合考核', icon: 'capstone', count: assessmentBadge, hot: assessmentDone === 0 }
+      { id: 'assessment', href: '#assessment', label: '综合考核', icon: 'capstone', count: assessmentBadge, hot: assessmentHot }
     ];
     document.getElementById('sidebar').innerHTML = `
       <a class="brand" href="#dashboard" aria-label="码上过 首页">
@@ -1185,6 +1190,7 @@
   }, true);
 
   window.addEventListener('cpp-assessment-change', () => renderSidebar());
+  window.addEventListener('cpp-assessment-exam-change', () => renderSidebar());
 
   window.addEventListener('hashchange', () => {
     parseLocation();
